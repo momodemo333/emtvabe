@@ -1,0 +1,369 @@
+# emtvabe - TVA belge pour Dolibarr - Copyright (C) 2026 E-dem SRL - GPL v3
+Module491417Name = TVA belge (emtvabe)
+Module491417Desc = Déclaration périodique TVA belge (XML Intervat), relevé intracommunautaire, listing clients annuel, mentions TVA sur les factures
+Permission49141701 = Consulter les déclarations TVA et les listings
+Permission49141702 = Préparer les déclarations : surcharges, ajustements, fichiers
+Permission49141703 = Clôturer et rouvrir les périodes
+Permission49141704 = Configurer le module TVA belge
+
+EmtvabeMenu = TVA belge
+EmtvabeMenuReturns = Déclarations périodiques
+EmtvabeMenuIntra = Relevé intracommunautaire
+EmtvabeMenuClientListing = Listing clients annuel
+EmtvabeMenuSuppliers = Profils d'achat des fournisseurs
+EmtvabeTitle = Déclarations TVA belges
+EmtvabeTab = TVA belge
+EmtvabeSetup = Configuration du module TVA belge
+EmtvabeDisclaimer = emtvabe aide à préparer vos déclarations TVA à partir des factures enregistrées dans Dolibarr. Vous et votre comptable restez responsables du classement des opérations, des montants déclarés et du dépôt. Ce module n'est pas affilié au SPF Finances. Vérifiez chaque déclaration avant de la déposer.
+
+# Périodes et statuts
+EmtvabePeriod = Période
+EmtvabeQuarterLabel = %se trimestre %s
+EmtvabeQuarterly = Trimestrielle
+EmtvabeMonthly = Mensuelle
+EmtvabeStatusOpen = Ouverte
+EmtvabeStatusClosed = Clôturée (déposée)
+EmtvabeStatusFuture = À venir
+EmtvabeStatusInProgress = En cours
+EmtvabeStatusToFile = À déposer
+EmtvabeDueDate = Échéance
+EmtvabeDueDateComputed = date calculée : vérifiez le calendrier TVA du SPF Finances
+EmtvabeLate = En retard
+EmtvabeOpen = Ouvrir
+EmtvabeReturnOf = Déclaration TVA - %s
+EmtvabeBalance = Solde
+EmtvabeAlerts = Alertes
+EmtvabeBlockingAlerts = Alertes bloquantes
+EmtvabeNoBlockingAlert = Aucune alerte bloquante
+EmtvabeWarnings = Avertissements
+EmtvabeNoWarning = Aucun avertissement.
+
+# Onglets
+EmtvabeTabGrids = Grilles
+EmtvabeTabDetail = Détail
+EmtvabeTabAlerts = Alertes
+EmtvabeTabAdjustments = Ajustements
+EmtvabeTabFiles = Fichiers
+EmtvabeTabJournal = Journal
+
+# Grilles (formulaire 625)
+EmtvabeSection2 = Cadre II - Opérations à la sortie
+EmtvabeSection3 = Cadre III - Opérations à l'entrée
+EmtvabeSection4 = Cadre IV - Taxes dues
+EmtvabeSection5 = Cadre V - Taxes déductibles
+EmtvabeSection6 = Cadre VI - Solde
+EmtvabeGrid = Grille
+EmtvabeGrids = Grilles
+EmtvabeComputed = Calculé
+EmtvabeAdjustment = Ajustement
+EmtvabeCarryIn = Report reçu
+EmtvabeCarryOut = Report vers la période suivante
+EmtvabeAmount = Montant déclaré
+EmtvabeGrid00 = Opérations soumises à un régime particulier
+EmtvabeGrid01 = Opérations pour lesquelles la TVA est due par le déclarant, au taux de 6 %%
+EmtvabeGrid02 = Opérations pour lesquelles la TVA est due par le déclarant, au taux de 12 %%
+EmtvabeGrid03 = Opérations pour lesquelles la TVA est due par le déclarant, au taux de 21 %%
+EmtvabeGrid44 = Services intracommunautaires dont la TVA est due par le cocontractant (art. 21, § 2)
+EmtvabeGrid45 = Opérations pour lesquelles la TVA est due par le cocontractant
+EmtvabeGrid46 = Livraisons intracommunautaires exemptées et ventes ABC
+EmtvabeGrid47 = Autres opérations exemptées et opérations effectuées à l'étranger
+EmtvabeGrid48 = Notes de crédit délivrées relatives aux grilles 44 et 46
+EmtvabeGrid49 = Notes de crédit délivrées relatives aux autres opérations du cadre II
+EmtvabeGrid81 = Achats de marchandises, matières premières et auxiliaires
+EmtvabeGrid82 = Services et biens divers
+EmtvabeGrid83 = Biens d'investissement
+EmtvabeGrid84 = Notes de crédit reçues relatives aux grilles 86 et 88
+EmtvabeGrid85 = Notes de crédit reçues relatives aux autres opérations du cadre III
+EmtvabeGrid86 = Acquisitions intracommunautaires de biens et ventes ABC
+EmtvabeGrid87 = Autres opérations à l'entrée dont la TVA est due par le déclarant
+EmtvabeGrid88 = Services intracommunautaires reçus avec report de perception
+EmtvabeGrid54 = TVA sur les opérations des grilles 01, 02 et 03
+EmtvabeGrid55 = TVA sur les opérations des grilles 86 et 88
+EmtvabeGrid56 = TVA sur les opérations de la grille 87, hors importations avec report de perception
+EmtvabeGrid57 = TVA relative aux importations avec report de perception
+EmtvabeGrid61 = Régularisations diverses en faveur de l'État
+EmtvabeGrid63 = TVA à reverser figurant sur les notes de crédit reçues
+EmtvabeGrid59 = TVA déductible
+EmtvabeGrid62 = Régularisations diverses en faveur du déclarant
+EmtvabeGrid64 = TVA à récupérer figurant sur les notes de crédit délivrées
+EmtvabeGrid71 = Taxe due à l'État
+EmtvabeGrid72 = Sommes dues par l'État
+
+# Opérations
+EmtvabeOperation = Opération TVA
+EmtvabeUnclassified = Non classée
+EmtvabeAutomatic = Automatique
+EmtvabeOverride = Forcer le classement
+EmtvabeOp_S_BE_06 = Vente en Belgique à 6 %%
+EmtvabeOp_S_BE_12 = Vente en Belgique à 12 %%
+EmtvabeOp_S_BE_21 = Vente en Belgique à 21 %%
+EmtvabeOp_S_BE_ZERO = Vente en Belgique au taux zéro (journaux…)
+EmtvabeOp_S_COCONTRACTANT = Vente au cocontractant (autoliquidation, art. 20 AR n° 1)
+EmtvabeOp_S_IC_GOODS = Livraison intracommunautaire de biens (art. 39bis)
+EmtvabeOp_S_IC_TRIANGULAR = Opération triangulaire (ABC)
+EmtvabeOp_S_IC_SERVICES = Service intracommunautaire (art. 21, § 2)
+EmtvabeOp_S_EXPORT = Exportation hors UE (art. 39)
+EmtvabeOp_S_NONEU_SERVICES = Service à un preneur hors UE
+EmtvabeOp_S_EXEMPT_44 = Opération exemptée (art. 44)
+EmtvabeOp_S_IGNORE = Hors déclaration
+EmtvabeOp_P_BE_VAT = Achat avec TVA belge
+EmtvabeOp_P_BE_NOVAT = Achat belge sans TVA
+EmtvabeOp_P_COCONTRACTANT = Achat autoliquidé en Belgique (cocontractant)
+EmtvabeOp_P_IC_GOODS = Acquisition intracommunautaire de biens
+EmtvabeOp_P_IC_SERVICES = Service reçu d'un prestataire UE
+EmtvabeOp_P_NONEU_SERVICES = Service reçu d'un prestataire hors UE
+EmtvabeOp_P_IMPORT_DEFERRED = Importation avec report de perception (ET 14000)
+EmtvabeOp_P_IMPORT_CUSTOMS = Importation (TVA payée à la douane)
+EmtvabeOp_P_FOREIGN_VAT = Achat avec TVA étrangère (non déductible en Belgique)
+EmtvabeOp_P_IGNORE = Hors déclaration
+
+# Règles de classement (trace)
+EmtvabeRuleOverride = Classement forcé sur la facture ou la ligne
+EmtvabeRuleEmptyLine = Ligne sans montant ou ligne de titre
+EmtvabeRuleCreditNoteDiscount = Avoir utilisé comme remise : déjà déclaré avec l'avoir
+EmtvabeRuleBelgianRate = Taux belge facturé
+EmtvabeRuleUnknownRate = Taux inconnu en Belgique
+EmtvabeRuleCodeIntra = Code TVA INTRA
+EmtvabeRuleCodeExport = Code TVA EXPORT
+EmtvabeRuleCodeReverseBE = Code TVA REVERSE, client belge
+EmtvabeRuleCodeReverseEU = Code TVA REVERSE, client de l'UE
+EmtvabeRuleCodeReverseNonEU = Code TVA REVERSE, client hors UE
+EmtvabeRuleCodeExempt = Code TVA EXEMPT
+EmtvabeRuleNoCountry = Pays du tiers inconnu
+EmtvabeRuleEuNoVatNumber = 0 % à un client de l'UE sans numéro de TVA
+EmtvabeRuleEuCustomer = 0 % à un client de l'UE avec numéro de TVA
+EmtvabeRuleNonEuCustomer = 0 % à un client hors UE
+EmtvabeRuleBelgianZero = 0 % à un client belge sans motif
+EmtvabeRuleProfileExclude = Profil d'achat « Hors déclaration »
+EmtvabeRuleBelgianSupplierVat = Fournisseur belge, TVA facturée
+EmtvabeRuleBelgianReverse = Fournisseur belge, autoliquidation
+EmtvabeRuleBelgianExempt = Fournisseur belge, opération exemptée
+EmtvabeRuleBelgianNoVat = Fournisseur belge sans TVA
+EmtvabeRuleForeignSupplierBelgianVat = Fournisseur étranger facturant la TVA belge
+EmtvabeRuleForeignVat = Fournisseur étranger avec TVA
+EmtvabeRuleEuSupplier = Fournisseur de l'UE à 0 %%
+EmtvabeRuleNonEuServices = Service d'un prestataire hors UE
+EmtvabeRuleImportDeferred = Importation, autorisation ET 14000
+EmtvabeRuleImportCustoms = Importation, TVA payée à la douane
+
+# Alertes
+EmtvabeAlertUnknownSaleRate = Taux de vente qui n'est pas un taux belge (6, 12 ou 21 %) : vente OSS ou erreur de taux ? Corrigez la facture ou forcez le classement.
+EmtvabeAlertExempt44 = Opération exemptée art. 44 : les assujettis mixtes ne sont pas gérés par le module, vérifiez avec votre comptable.
+EmtvabeAlertNoCountry = Le pays du tiers n'est pas renseigné.
+EmtvabeAlertEuZeroNoVatNumber = Vente à 0 % à un client de l'UE sans numéro de TVA : impossible en régime normal. Ajoutez le numéro de TVA du client ou corrigez la facture.
+EmtvabeAlertBelgianZeroRate = Vente à 0 % à un client belge sans motif : choisissez le classement (cocontractant, taux zéro, exemption, hors déclaration) dans l'onglet TVA belge de la facture.
+EmtvabeAlertReverseOnGoods = Code REVERSE sur une livraison de biens à un client de l'UE : classée en livraison intracommunautaire, vérifiez.
+EmtvabeAlertUnusualPurchaseRate = Taux d'achat belge inhabituel : vérifiez la facture.
+EmtvabeAlertBelgianPurchaseNoVat = Achat belge sans TVA ni autoliquidation : fournisseur en franchise, opération exemptée ou débours ? Vérifiez ou forcez le classement.
+EmtvabeAlertForeignSupplierVat = Fournisseur étranger facturant de la TVA : indiquez sur sa fiche s'il facture une TVA étrangère (non déductible) ou la TVA belge.
+EmtvabeAlertEuSupplierNoVatNumber = Fournisseur de l'UE sans numéro de TVA.
+EmtvabeAlertImportCustoms = Importation de biens : ajoutez la TVA payée à la douane en grille 59 par un ajustement, ou activez l'autorisation ET 14000.
+EmtvabeAlertIcoVatNumber = Client intracommunautaire sans numéro de TVA valable pour le relevé
+EmtvabeErrorNegativeGrid = Grille négative : une grille ne peut pas être négative dans la déclaration. Vérifiez les notes de crédit et les ajustements.
+EmtvabeSetupNotBelgian = La société (Configuration > Société) n'est pas établie en Belgique.
+EmtvabeSetupInvalidVatNumber = Le numéro de TVA de la société est absent ou invalide (contrôle modulo 97). Corrigez-le dans Configuration > Société.
+EmtvabeFranchiseNoReturn = Régime de la franchise : pas de déclaration périodique. Le module imprime la mention de franchise et prépare le listing clients.
+EmtvabeNoticeSituationInvoices = Des factures de situation sont reprises telles quelles : vérifiez leurs montants.
+EmtvabeNoticeCoreTaxMode = Les rapports TVA du cœur de Dolibarr comptent les services à l'encaissement (réglage français par défaut) : leurs chiffres peuvent différer de cette déclaration, établie sur la date de facture.
+EmtvabeExcludedDocuments = Documents datés dans la période mais non repris (brouillons ou factures abandonnées) :
+EmtvabeCheck55 = Grilles 86 ou 88 remplies sans TVA en grille 55
+EmtvabeCheck5657 = Grille 87 remplie sans TVA en grilles 56 ou 57
+EmtvabeCheck59 = La TVA déductible (59) dépasse 21 % des achats (81 à 85) : Intervat demandera une justification
+EmtvabeCheck00 = La grille 00 dépasse le total des grilles 81 à 85
+EmtvabeCheckIntraListing = Grilles 44, 46 ou 48 remplies : n'oubliez pas le relevé intracommunautaire
+EmtvabeCheck54 = La grille 54 s'écarte du calcul théorique (6 % × 01 + 12 % × 02 + 21 % × 03)
+EmtvabeCheck64 = La grille 64 dépasse 21 % de la grille 49
+EmtvabeCheck63 = La grille 63 dépasse 21 % de la grille 85
+EmtvabeWarnReno6WithoutRate6 = Mention de rénovation à 6 % demandée sur une facture sans ligne à 6 %.
+
+# Documents tardifs et modifications
+EmtvabeLateShort = Tardif
+EmtvabeLateHelp = Document daté dans une période déjà déposée : repris dans la première période ouverte
+EmtvabeChangesAfterClosing = Documents modifiés après la clôture
+EmtvabeChangesHelp = Ces lignes figurent dans une déclaration déposée, mais le document a changé ou n'est plus valide. Une déclaration déposée ne se corrige plus : la différence s'ajoute à la déclaration en cours sous forme d'ajustements.
+EmtvabeChangeMissing = Document supprimé, repassé en brouillon ou abandonné
+EmtvabeChangeModified = Document ou classement modifié
+EmtvabeClosedReturn = Déclaration déposée
+EmtvabeDifference = Écart par grille
+EmtvabeApplyChanges = Reporter les écarts en ajustements
+EmtvabeChangesApplied = %s ligne(s) régularisée(s) par des ajustements
+EmtvabeAdjustChangeLabel = Régularisation %s (déclaration %s)
+EmtvabeRegularized = régularisée
+
+# Ajustements
+EmtvabeAdjustmentsHelp = Pour ce qui n'est pas une facture dans Dolibarr : TVA payée à la douane, révisions, régularisations, opérations enregistrées ailleurs. Montant signé, motif obligatoire.
+EmtvabeAddAdjustment = Ajouter un ajustement
+EmtvabeReason = Motif
+EmtvabeReasonPlaceholder = Motif (obligatoire)
+EmtvabeAdjustmentAdded = Ajustement ajouté
+EmtvabeErrorBadGrid = Grille inconnue
+EmtvabeErrorAdjustmentIncomplete = Montant et motif obligatoires
+EmtvabeErrorPeriodClosed = La période est clôturée
+EmtvabeErrorNotFirstOpen = Possible seulement dans la première période ouverte après la dernière déclaration déposée
+
+# Fichiers et options
+EmtvabeReturnOptions = Options de la déclaration
+EmtvabeAskRestitution = Demander le remboursement
+EmtvabeAskRestitutionHelp = Seulement si la déclaration se solde en grille 72 (minimum 50 €, conditions du SPF Finances)
+EmtvabeClientListingNihil = Listing clients néant
+EmtvabeClientListingNihilHelp = À cocher dans la dernière déclaration de l'année si vous n'avez aucun client à reprendre au listing
+EmtvabeIntervatRef = Référence de l'accusé de réception Intervat
+EmtvabeFiles = Fichiers
+EmtvabeXmlIntervat = Fichier XML Intervat
+EmtvabeDownloadXml = Télécharger le XML Intervat
+EmtvabeXmlHelp = Fichier validé contre le schéma officiel du SPF Finances avant le téléchargement. Déposez-le dans Intervat (Déposer > Fichier XML), puis « Signer et soumettre ».
+EmtvabeXmlRefused = Fichier non produit
+EmtvabeForAccountant = Pour votre comptable
+EmtvabeErrorBlockingAlerts = Résolvez d'abord les alertes bloquantes
+EmtvabePdfBlocking = Attention : %s alerte(s) bloquante(s), la déclaration n'est pas prête.
+EmtvabePrintedOn = imprimé le %s
+
+# Clôture
+EmtvabeClosePeriod = Clôturer la période (déclaration déposée)
+EmtvabeConfirmClose = Clôturer %s ? Faites-le après avoir déposé la déclaration dans Intervat. La période sera gelée : les documents qui y seront ajoutés plus tard iront dans la période suivante.
+EmtvabeReopenPeriod = Rouvrir la période
+EmtvabeConfirmReopen = Rouvrir cette période ? Une déclaration déposée ne peut plus être remplacée après son échéance : ne rouvrez que pour corriger avant l'échéance.
+EmtvabePeriodClosed = Période clôturée
+EmtvabePeriodReopened = Période rouverte
+EmtvabeErrorPeriodNotOver = La période n'est pas terminée
+EmtvabeErrorPendingChanges = Des documents ont changé depuis une période déposée : reportez d'abord les écarts (onglet Alertes)
+EmtvabeErrorLaterPeriodClosed = Une période plus récente est déjà clôturée
+EmtvabeErrorNotContiguous = Clôturez d'abord la période précédente
+EmtvabeErrorNotClosed = La période n'est pas clôturée
+EmtvabeErrorNotLatestClosed = Seule la dernière période clôturée peut être rouverte
+EmtvabeErrorReasonMandatory = Motif obligatoire
+EmtvabeEvent_CLOSE = Clôture
+EmtvabeEvent_REOPEN = Réouverture
+EmtvabeEvent_XML = Fichier XML produit
+EmtvabeEvent_ADJUST_ADD = Ajustement ajouté
+EmtvabeEvent_ADJUST_DEL = Ajustement supprimé
+EmtvabeEvent_REGULARIZE = Régularisation de documents modifiés
+EmtvabeEvent_XML_ICO = Relevé intracommunautaire produit
+EmtvabeEvent_XML_LK = Listing clients produit
+
+# Onglet facture
+EmtvabeEditClassification = Modifier le classement
+EmtvabeFrozenIn = gelée dans la déclaration %s
+EmtvabeFrozenHelp = Cette facture figure dans une déclaration déposée. Si vous changez son classement, l'écart sera reporté dans la première période ouverte (onglet Alertes de la déclaration).
+EmtvabeDraftNotCounted = brouillon : pas encore repris
+EmtvabeLineNotCounted = Ligne non reprise (facture non validée)
+EmtvabeInvalidBelgianNumber = Numéro de TVA belge invalide (modulo 97)
+EmtvabeMentionsPrinted = Mentions TVA imprimées
+EmtvabeNoMention = Aucune mention particulière
+EmtvabeMentionsDisabled = L'impression des mentions est désactivée dans la configuration.
+EmtvabeDocumentSettings = Réglages de la facture
+EmtvabeDocOperation = Classement de toute la facture
+EmtvabeDocOperationHelp = s'applique aux lignes sans classement forcé
+EmtvabeRcRate = Taux d'autoliquidation
+EmtvabeProfileInherited = Profil hérité (produit, fournisseur)
+
+# Extrafields
+EmtvabeFieldProfile = Profil d'achat TVA
+EmtvabeFieldProfileHelp = Grille (81, 82, 83) et part déductible de la TVA des achats auprès de ce tiers ou de ce produit (module TVA belge)
+EmtvabeFieldSupplierVat = TVA facturée par ce fournisseur étranger
+EmtvabeFieldSupplierVatHelp = TVA étrangère (charge non déductible) ou TVA belge (fournisseur identifié en Belgique)
+EmtvabeFieldMention = Mention TVA particulière
+EmtvabeFieldMentionHelp = Rénovation à 6 % (logement de plus de 10 ans) : imprime la mention légale qui remplace l'attestation
+EmtvabeFieldOperation = Opération TVA belge
+EmtvabeFieldRcRate = Taux d'autoliquidation
+EmtvabeSupplierVat_foreign = TVA étrangère
+EmtvabeSupplierVat_belgian = TVA belge
+EmtvabeMentionChoice_reno6 = Rénovation à 6 % (logement de plus de 10 ans)
+EmtvabeMentionChoice_none = Aucune mention
+
+# Profils d'achat
+EmtvabeProfiles = Profils d'achat
+EmtvabeProfilesHelp = Chaque achat va en grille 81, 82 ou 83 ; la part non déductible de la TVA s'ajoute à la base. Le profil se choisit par ligne, par produit ou par fournisseur ; à défaut : marchandises pour un bien, services pour un service. Les pourcentages livrés sont des valeurs courantes à confirmer avec votre comptable.
+EmtvabeProfile_GOODS = Marchandises, matières premières et auxiliaires
+EmtvabeProfile_SERVICES = Services et biens divers
+EmtvabeProfile_INVEST = Biens d'investissement
+EmtvabeProfile_CAR_COSTS = Voiture : frais et carburant
+EmtvabeProfile_CAR_BUY = Voiture : achat
+EmtvabeProfile_RESTAURANT = Restaurant et réception
+EmtvabeProfile_NONDEDUCT = Non déductible
+EmtvabeProfile_EXCLUDE = Hors déclaration (salaires, taxes, amendes…)
+EmtvabeDeductiblePct = Part déductible
+EmtvabeNotDeclared = non déclaré
+EmtvabeProfileByLineType = Selon le type de ligne
+EmtvabeOnlyWithoutProfile = Seulement les fournisseurs sans profil
+EmtvabeSuppliersHelp = Les factures fournisseurs ont rarement un produit : le profil du fournisseur décide alors de la grille (81, 82, 83) et de la part déductible. Les fournisseurs sont triés par montant acheté. Attention : changer le profil d'un fournisseur change aussi le classement de ses factures déjà déclarées ; l'écart sera reporté dans la première période ouverte.
+EmtvabeSuppliersSaved = %s fournisseur(s) enregistré(s)
+
+# Mentions sur facture (textes légaux : art. 5 et 20 AR n° 1, AR n° 20 tableau A rubrique XXXI)
+EmtvabeMentions = Mentions sur facture
+EmtvabeMention = Mention
+EmtvabeMentionsHelp = Textes imprimés en bas des factures selon le cas. Laissez vide pour le texte proposé (texte légal en français et en néerlandais, traduction en anglais). Seuls le français, le néerlandais et l'allemand font foi.
+EmtvabeMentionCase_COCONTRACTANT = Cocontractant, travaux immobiliers (art. 20 AR n° 1)
+EmtvabeMentionCase_IC_GOODS = Livraison intracommunautaire
+EmtvabeMentionCase_IC_TRIANGULAR = Opération triangulaire
+EmtvabeMentionCase_IC_SERVICES = Service intracommunautaire
+EmtvabeMentionCase_EXPORT = Exportation
+EmtvabeMentionCase_NONEU_SERVICES = Service hors UE
+EmtvabeMentionCase_EXEMPT_44 = Exemption art. 44
+EmtvabeMentionCase_RENO6 = Rénovation à 6 %%
+EmtvabeMentionCase_FRANCHISE = Franchise de taxe
+EmtvabeMention_COCONTRACTANT = Autoliquidation : En l'absence de contestation par écrit, dans un délai d'un mois à compter de la réception de la facture, le client est présumé reconnaître qu'il est un assujetti tenu au dépôt de déclarations périodiques. Si cette condition n'est pas remplie, le client endossera, par rapport à cette condition, la responsabilité quant au paiement de la taxe, des intérêts et des amendes dus.
+EmtvabeMention_IC_GOODS = Livraison intracommunautaire exemptée - art. 39bis du Code de la TVA (art. 138 de la directive 2006/112/CE)
+EmtvabeMention_IC_TRIANGULAR = Autoliquidation - opération triangulaire simplifiée (art. 141 et 197 de la directive 2006/112/CE)
+EmtvabeMention_IC_SERVICES = Autoliquidation - art. 21, § 2 du Code de la TVA (art. 44 et 196 de la directive 2006/112/CE)
+EmtvabeMention_EXPORT = Exportation exemptée - art. 39 du Code de la TVA
+EmtvabeMention_NONEU_SERVICES = Prestation de services non soumise à la TVA belge - art. 21, § 2 du Code de la TVA
+EmtvabeMention_EXEMPT_44 = Exemption de TVA - art. 44 du Code de la TVA
+EmtvabeMention_RENO6 = Taux de TVA : En l'absence de contestation par écrit, dans un délai d'un mois à compter de la réception de la facture, le client est présumé reconnaître que (1) les travaux sont effectués à un bâtiment d'habitation dont la première occupation a eu lieu au cours d'une année civile qui précède d'au moins dix ans la date de la première facture relative à ces travaux, (2) qu'après l'exécution de ces travaux, l'habitation est utilisée, soit exclusivement soit à titre principal comme logement privé et (3) que ces travaux sont fournis et facturés à un consommateur final. Si au moins une de ces conditions n'est pas remplie, le taux normal de TVA de 21 % sera applicable et le client endossera, par rapport à ces conditions, la responsabilité quant au paiement de la taxe, des intérêts et des amendes dus.
+EmtvabeMention_FRANCHISE = Régime particulier de la franchise de taxe
+
+# Relevé intracommunautaire
+EmtvabeIntraTitle = Relevé intracommunautaire - %s
+EmtvabeIntraHelp = Livraisons intracommunautaires (L), opérations triangulaires (T) et services intracommunautaires (S), une ligne par client et par code. Pas de relevé néant : s'il n'y a rien, ne déposez rien. Même échéance que la déclaration périodique.
+EmtvabeIntraNothing = Aucune opération intracommunautaire sur la période : pas de relevé à déposer.
+EmtvabeIcoCode = Code
+EmtvabeCorrectingPeriod = Période corrigée
+
+# Listing clients
+EmtvabeClientListingTitle = Listing clients annuel %s
+EmtvabeClientListingHelp = Clients ayant un numéro de TVA belge, pour un total de plus de 250 € hors TVA sur l'année (les clients ayant une note de crédit sur une année antérieure sont toujours repris). À déposer avant le 31 mars %s.
+EmtvabeClientListingNothing = Aucun client à reprendre : cochez « listing clients néant » dans la dernière déclaration de l'année, ou déposez ce fichier vide.
+EmtvabeClientsWithoutNumber = Clients belges professionnels de plus de 250 € sans numéro de TVA (vérifiez s'ils sont assujettis) :
+EmtvabeTurnover = Chiffre d'affaires HTVA
+EmtvabePriorYearCreditNote = note de crédit sur une année antérieure
+EmtvabeFranchiseTurnover = Chiffre d'affaires total de l'année (franchise)
+
+# Configuration
+EmtvabeDeclarantVat = Numéro de TVA de la société
+EmtvabeRegime = Régime TVA
+EmtvabeRegime_normal = Régime normal (déclarations périodiques)
+EmtvabeRegime_franchise = Franchise des petites entreprises
+EmtvabeRegimeHelp = Assujetti mixte, unité TVA, régime de la marge, forfait, agricole et OSS ne sont pas gérés.
+EmtvabePeriodicity = Périodicité de la déclaration
+EmtvabeET14000 = Autorisation ET 14000
+EmtvabeET14000Help = La TVA des importations est reportée dans la déclaration (grilles 87, 57 et 59)
+EmtvabeRegularizeRc = Régulariser les notes de crédit sur achats autoliquidés
+EmtvabeRegularizeRcHelp = Grilles 61 et 62. Sans cette option, la tolérance administrative est appliquée quand la TVA était entièrement déductible.
+EmtvabeMentionsOnPdf = Imprimer les mentions TVA belges sur les factures
+EmtvabeDeclarantEmail = E-mail de contact dans les fichiers Intervat
+EmtvabeDeclarantPhone = Téléphone de contact dans les fichiers Intervat
+EmtvabeOutOfScope = Hors périmètre
+EmtvabeOutOfScopeText = Le module ne gère pas : assujetti mixte (prorata), unité TVA, régime de la marge, agences de voyages, régime agricole ou forfaitaire, guichet OSS, déclaration spéciale 629, valeur en douane des importations, révisions de déduction des biens d'investissement. Dans ces cas, faites-vous accompagner par votre comptable.
+EmtvabeDiagnostic = Diagnostic
+EmtvabeDbVersion = Version de la base / du module
+EmtvabeSchema = Tables et champs
+EmtvabeXsd = Schémas XSD embarqués
+EmtvabeRepair = Vérifier et réparer
+EmtvabeRepairDone = Vérification terminée
+EmtvabeMigrations = Migrations
+EmtvabeAboutText = emtvabe prépare la déclaration périodique TVA belge (grilles du formulaire 625) à partir des factures clients et fournisseurs validées, produit le fichier XML Intervat validé contre le schéma officiel, le relevé intracommunautaire et le listing clients annuel, et imprime les mentions TVA belges sur les factures. Module gratuit et libre (GPL v3) édité par E-dem.
+EmtvabeAboutSources = Sources : notice du formulaire 625 et notice explicative du SPF Finances, schémas Intervat NewTVA-in_v0_9, NewICO-in_v0_9 et NewLK-in_v0_9 (finances.belgium.be, version 20231231), Code de la TVA, arrêtés royaux n° 1 (art. 5 et 20) et n° 20.
+
+# 1.0.0 review
+EmtvabeOp_S_FRANCHISE = Vente en franchise de taxe
+EmtvabeRuleFranchise = Régime de la franchise : vente sans TVA
+EmtvabeAlertFranchiseWithVat = Régime de la franchise : une facture ne doit pas porter de TVA. Vérifiez le régime ou la facture.
+EmtvabeAlertRateOnReverseCharge = Facture marquée « autoliquidation » mais avec un taux de TVA : la TVA est calculée par autoliquidation, vérifiez la facture.
+EmtvabeErrorRegularizationAdjustment = Cet ajustement régularise une déclaration déposée : pour l'annuler, rouvrez cette déclaration.
+EmtvabeErrorReopenAfterDue = L'échéance de cette déclaration est passée : elle ne peut plus être remplacée. Les corrections se font dans la déclaration suivante (seul un administrateur peut encore rouvrir, par exemple une période clôturée par erreur et jamais déposée).
+EmtvabeIntraPending = %s ligne(s) de vente modifiée(s) depuis une période déposée : reportez d'abord les écarts dans la déclaration (onglet Alertes), le relevé reprendra les lignes de correction.
+EmtvabeClientListingUnclassified = %s ligne(s) de vente de l'année ne sont pas classées (alertes bloquantes) et ne sont pas reprises : réglez-les dans les déclarations de l'année.
+EmtvabeAlertFranchiseOverride = « Vente en franchise » n'est possible qu'en régime de la franchise (configuration du module).
+EmtvabeWarnReopenedAfterDue = Échéance passée : cette déclaration ne peut plus être remplacée dans Intervat. Ne la modifiez que si elle n'a jamais été déposée.
+EmtvabeConfirmDeleteAdjustment = Supprimer cet ajustement ?
+EmtvabeNbWarnings = Avertissements : %s
