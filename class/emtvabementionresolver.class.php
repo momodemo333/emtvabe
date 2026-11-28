@@ -68,4 +68,47 @@ class EmtvabeMentionResolver
 		}
 		return array('keys' => $keys, 'warnings' => $warnings);
 	}
+
+	/**
+	 * Mentions of a document with the taxable amount each one covers. Several
+	 * reasons on one invoice: art. 5, § 1, 8° of RD no. 1 asks for the base of
+	 * each exemption, which the totals of the PDF models do not split.
+	 *
+	 * @param array<int,array{code:string,base:float,category?:string,vatex?:string}> $lines  Sale lines
+	 * @param string                                                                $regime normal|franchise
+	 * @param string                                                                $choice '' automatic, reno6, none
+	 * @return array{keys:string[],warnings:string[],bases:array<string,float>,numbered:bool}
+	 *         numbered: print each mention with a number and its base (two
+	 *         mentions or more besides the franchise one)
+	 */
+	public static function groups(array $lines, $regime = 'normal', $choice = '')
+	{
+		$codes = array();
+		$bases = array();
+		$exempt = array();
+		foreach ($lines as $l) {
+			$codes[] = $l['code'];
+			$k = isset(self::BY_CODE[$l['code']]) ? self::BY_CODE[$l['code']] : ($l['code'] === EmtvabeClassifier::S_BE_06 ? 'RENO6' : '');
+			if ($k !== '') {
+				$bases[$k] = (isset($bases[$k]) ? $bases[$k] : 0.0) + (float) $l['base'];
+			}
+			// Exemption reasons (category E): the VATEX code, or the mention when
+			// the reason has no code (service outside the EU, franchise)
+			if ((isset($l['category']) ? $l['category'] : '') === 'E') {
+				$exempt[(isset($l['vatex']) ? $l['vatex'] : '') . '|' . $k] = true;
+			}
+		}
+		$r = self::resolve($codes, $regime, $choice);
+		$out = array();
+		foreach ($r['keys'] as $k) {
+			if (isset($bases[$k])) {
+				$out[$k] = round($bases[$k], 2);
+			}
+		}
+		$numbered = count(array_diff($r['keys'], array('FRANCHISE'))) >= 2;
+		if (count($exempt) > 1 && $choice !== 'none') {
+			$r['warnings'][] = 'EmtvabeWarnMixedExemptReasons';
+		}
+		return array('keys' => $r['keys'], 'warnings' => $r['warnings'], 'bases' => $out, 'numbered' => $numbered);
+	}
 }

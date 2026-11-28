@@ -17,11 +17,12 @@
 
 require_once __DIR__ . '/emtvabelinefact.class.php';
 require_once __DIR__ . '/emtvabevatnumber.class.php';
+require_once __DIR__ . '/emtvabevatexresolver.class.php';
 
 class EmtvabeClassifier
 {
 	/** Version of the rules, stored with each closed return */
-	const ENGINE_VERSION = '1.0';
+	const ENGINE_VERSION = '1.1';
 
 	// Sales
 	const S_BE_06 = 'S_BE_06';
@@ -141,6 +142,38 @@ class EmtvabeClassifier
 	}
 
 	/**
+	 * Intent of a line at 0 %: from the VATEX resolver when the repository
+	 * resolved it, otherwise from the VAT code itself (INTRA, EXPORT…).
+	 *
+	 * @param EmtvabeLineFact $f Line
+	 * @return string
+	 */
+	private static function intent(EmtvabeLineFact $f)
+	{
+		if ($f->vatIntent !== null) {
+			return (string) $f->vatIntent;
+		}
+		$code = strtoupper(trim((string) $f->vatCode));
+		if (isset(EmtvabeVatexResolver::CODE_INTENTS[$code])) {
+			return EmtvabeVatexResolver::CODE_INTENTS[$code];
+		}
+		return strpos($code, 'VATEX-') === 0 ? EmtvabeVatexResolver::intentOfVatex($code) : '';
+	}
+
+	/**
+	 * @param array{code:string,trace:string,alerts:array<int,array{level:string,key:string}>} $r      Result
+	 * @param array<int,array{level:string,key:string}>                                       $alerts Alerts to add
+	 * @return array{code:string,trace:string,alerts:array<int,array{level:string,key:string}>}
+	 */
+	private static function withAlerts(array $r, array $alerts)
+	{
+		if (!empty($alerts)) {
+			$r['alerts'] = array_merge($alerts, $r['alerts']);
+		}
+		return $r;
+	}
+
+	/**
 	 * @param float $a Rate
 	 * @return string Rate key (6, 12, 21…) or '' when not a whole known number
 	 */
@@ -164,16 +197,19 @@ class EmtvabeClassifier
 		if ($f->creditNoteDiscount) {
 			return self::r(self::S_IGNORE, 'EmtvabeRuleCreditNoteDiscount');
 		}
-		if ($f->override !== '' && in_array($f->override, self::saleCodes(), true)) {
-			if ($f->override === self::S_FRANCHISE && !$this->franchise) {
-				return self::r('', 'EmtvabeRuleOverride', array(self::a(self::BLOCK, 'EmtvabeAlertFranchiseOverride')));
-			}
-			return self::r($f->override, 'EmtvabeRuleOverride');
-		}
-		$code = strtoupper(trim((string) $f->vatCode));
+		$intent = self::intent($f);
 		$goods = (int) $f->productType === 0;
 		$w = self::where($f);
+		// 1. Classification forced on the line: any rate
+		if ($f->override !== '' && in_array($f->override, self::saleCodes(), true)) {
+			return $this->forcedSale($f->override, 'EmtvabeRuleOverrideLine', $w);
+		}
+		$doc = ($f->docOverride !== '' && in_array($f->docOverride, self::saleCodes(), true)) ? $f->docOverride : '';
+		if ($doc === self::S_IGNORE) {
+			return self::r(self::S_IGNORE, 'EmtvabeRuleOverrideDoc');
+		}
 
+		// 2. Taxed line: the rate decides, the default of the document does not apply
 		if ((float) $f->rate > 0) {
 			$k = self::rateKey($f->rate);
 			if (isset(self::SALE_RATES[$k])) {
@@ -181,13 +217,95 @@ class EmtvabeClassifier
 			}
 			return self::r('', 'EmtvabeRuleUnknownRate', array(self::a(self::BLOCK, 'EmtvabeAlertUnknownSaleRate')));
 		}
-		if ($code === 'INTRA') {
+		$pre = array();
+		// 3. Default of the document, for a line at 0 % whose VAT code does not contradict it
+		if ($doc !== '') {
+			if (self::docCompatible($doc, $intent)) {
+				return $this->forcedSale($doc, 'EmtvabeRuleOverrideDoc', $w);
+			}
+			$pre[] = self::a(self::WARN, 'EmtvabeAlertDocOverrideIncompatible');
+		}
+		if ($intent === EmtvabeVatexResolver::I_FRANCHISE) {
+			// A franchise code says nothing of the operation: a franchisee still
+			// makes intra-community services, exports… The country rules decide
+			// (they give the franchise for a Belgian or EU private customer).
+			if (!$this->franchise) {
+				$pre[] = self::a(self::WARN, 'EmtvabeAlertVatexFranchiseNotFranchise');
+			}
+			$intent = '';
+		} elseif ($intent === EmtvabeVatexResolver::I_OTHER) {
+			$pre[] = self::a(self::WARN, 'EmtvabeAlertVatexNotHandled');
+		}
+		return self::withAlerts($this->saleByIntent($f, $intent, $goods, $w), $pre);
+	}
+
+	/**
+	 * Intents of the line VAT code a default of the document may refine.
+	 */
+	const DOC_COMPATIBLE = array(
+		self::S_IC_GOODS => array('', EmtvabeVatexResolver::I_INTRA, EmtvabeVatexResolver::I_REVERSE),
+		self::S_IC_TRIANGULAR => array('', EmtvabeVatexResolver::I_INTRA, EmtvabeVatexResolver::I_REVERSE),
+		self::S_IC_SERVICES => array('', EmtvabeVatexResolver::I_INTRA, EmtvabeVatexResolver::I_REVERSE),
+		self::S_EXPORT => array('', EmtvabeVatexResolver::I_EXPORT, EmtvabeVatexResolver::I_OUTSIDE),
+		self::S_NONEU_SERVICES => array('', EmtvabeVatexResolver::I_EXPORT, EmtvabeVatexResolver::I_OUTSIDE),
+		self::S_COCONTRACTANT => array('', EmtvabeVatexResolver::I_REVERSE),
+		self::S_EXEMPT_44 => array('', EmtvabeVatexResolver::I_EXEMPT),
+		self::S_FRANCHISE => array('', EmtvabeVatexResolver::I_FRANCHISE),
+	);
+
+	/**
+	 * @param string $doc    Default operation of the document
+	 * @param string $intent Intent of the VAT code of the line
+	 * @return bool
+	 */
+	public static function docCompatible($doc, $intent)
+	{
+		$ok = isset(self::DOC_COMPATIBLE[$doc]) ? self::DOC_COMPATIBLE[$doc] : array('');
+		return in_array((string) $intent, $ok, true);
+	}
+
+	/**
+	 * A sale classification chosen by the user, with coherence warnings.
+	 *
+	 * @param string                                $code  Operation
+	 * @param string                                $trace Rule (line or document)
+	 * @param array{country:string,eu:bool,be:bool} $w     Country of the customer
+	 * @return array{code:string,trace:string,alerts:array<int,array{level:string,key:string}>}
+	 */
+	private function forcedSale($code, $trace, array $w)
+	{
+		if ($code === self::S_FRANCHISE && !$this->franchise) {
+			return self::r('', $trace, array(self::a(self::BLOCK, 'EmtvabeAlertFranchiseOverride')));
+		}
+		$alerts = array();
+		$foreign = array(self::S_IC_GOODS, self::S_IC_TRIANGULAR, self::S_IC_SERVICES, self::S_EXPORT, self::S_NONEU_SERVICES);
+		if (in_array($code, $foreign, true) && $w['be']) {
+			$alerts[] = self::a(self::WARN, 'EmtvabeAlertForcedForeignOnBelgian');
+		}
+		if ($code === self::S_COCONTRACTANT && $w['country'] !== '' && !$w['be']) {
+			$alerts[] = self::a(self::WARN, 'EmtvabeAlertForcedCocontractantForeign');
+		}
+		return self::r($code, $trace, $alerts);
+	}
+
+	/**
+	 * Sale at 0 %, after the VAT code.
+	 *
+	 * @param EmtvabeLineFact                       $f      Line
+	 * @param string                                $intent Intent
+	 * @param bool                                  $goods  Goods line
+	 * @param array{country:string,eu:bool,be:bool} $w      Country of the customer
+	 * @return array{code:string,trace:string,alerts:array<int,array{level:string,key:string}>}
+	 */
+	private function saleByIntent(EmtvabeLineFact $f, $intent, $goods, array $w)
+	{
+		if ($intent === EmtvabeVatexResolver::I_INTRA) {
 			return self::r($goods ? self::S_IC_GOODS : self::S_IC_SERVICES, 'EmtvabeRuleCodeIntra');
 		}
-		if ($code === 'EXPORT') {
+		if ($intent === EmtvabeVatexResolver::I_EXPORT) {
 			return self::r($goods ? self::S_EXPORT : self::S_NONEU_SERVICES, 'EmtvabeRuleCodeExport');
 		}
-		if ($code === 'REVERSE') {
+		if ($intent === EmtvabeVatexResolver::I_REVERSE) {
 			if ($w['be']) {
 				return self::r(self::S_COCONTRACTANT, 'EmtvabeRuleCodeReverseBE');
 			}
@@ -200,7 +318,7 @@ class EmtvabeClassifier
 				return self::r($goods ? self::S_EXPORT : self::S_NONEU_SERVICES, 'EmtvabeRuleCodeReverseNonEU');
 			}
 		}
-		if ($code === 'EXEMPT') {
+		if ($intent === EmtvabeVatexResolver::I_EXEMPT) {
 			return self::r(self::S_EXEMPT_44, 'EmtvabeRuleCodeExempt', array(self::a(self::WARN, 'EmtvabeAlertExempt44')));
 		}
 		if ($w['country'] === '') {
@@ -237,12 +355,17 @@ class EmtvabeClassifier
 			return self::r(self::P_IGNORE, 'EmtvabeRuleCreditNoteDiscount');
 		}
 		if ($f->override !== '' && in_array($f->override, self::purchaseCodes(), true)) {
-			return self::r($f->override, 'EmtvabeRuleOverride');
+			return self::r($f->override, 'EmtvabeRuleOverrideLine');
+		}
+		// Default of the document: every line of a supplier invoice (as in 1.0):
+		// a reverse-charged purchase often keeps its lines at 21 % in Dolibarr.
+		if ($f->docOverride !== '' && in_array($f->docOverride, self::purchaseCodes(), true)) {
+			return self::r($f->docOverride, 'EmtvabeRuleOverrideDoc');
 		}
 		if ($f->profileCode === 'EXCLUDE') {
 			return self::r(self::P_IGNORE, 'EmtvabeRuleProfileExclude');
 		}
-		$code = strtoupper(trim((string) $f->vatCode));
+		$intent = self::intent($f);
 		$goods = (int) $f->productType === 0;
 		$w = self::where($f);
 		$rate = (float) $f->rate;
@@ -258,10 +381,10 @@ class EmtvabeClassifier
 				}
 				return self::r(self::P_BE_VAT, 'EmtvabeRuleBelgianSupplierVat', $alerts);
 			}
-			if ($f->reverseCharge || $code === 'REVERSE') {
+			if ($f->reverseCharge || $intent === EmtvabeVatexResolver::I_REVERSE) {
 				return self::r(self::P_COCONTRACTANT, 'EmtvabeRuleBelgianReverse');
 			}
-			if ($code === 'EXEMPT') {
+			if ($intent === EmtvabeVatexResolver::I_EXEMPT) {
 				return self::r(self::P_BE_NOVAT, 'EmtvabeRuleBelgianExempt');
 			}
 			return self::r(self::P_BE_NOVAT, 'EmtvabeRuleBelgianNoVat', array(self::a(self::WARN, 'EmtvabeAlertBelgianPurchaseNoVat')));

@@ -421,7 +421,7 @@ class EmtvabeDeclarationService
 	{
 		$snap = array();
 		$sql = "SELECT l.source_type, l.fk_source, l.fk_source_line, l.doc_ref, l.grid, l.amount, l.line_hash, l.operation_code, l.fk_soc, d.ref as decl_ref, d.rowid as decl_id,"
-			. " d.period_type, d.period_year, d.period_num"
+			. " d.period_type, d.period_year, d.period_num, d.engine_version"
 			. " FROM " . MAIN_DB_PREFIX . "emtvabe_declaration_line as l INNER JOIN " . MAIN_DB_PREFIX . "emtvabe_declaration as d ON d.rowid = l.fk_declaration"
 			. " WHERE d.entity = " . $this->entity . " AND d.status = " . self::STATUS_CLOSED;
 		$resql = $this->db->query($sql);
@@ -430,7 +430,7 @@ class EmtvabeDeclarationService
 			if (!isset($snap[$k])) {
 				$snap[$k] = array('source_type' => $o->source_type, 'doc_id' => (int) $o->fk_source, 'line' => (int) $o->fk_source_line, 'doc_ref' => $o->doc_ref,
 					'decl_ref' => $o->decl_ref, 'decl_id' => (int) $o->decl_id, 'hash' => $o->line_hash, 'postings' => array(),
-					'old_code' => (string) $o->operation_code, 'soc_id' => (int) $o->fk_soc,
+					'old_code' => (string) $o->operation_code, 'soc_id' => (int) $o->fk_soc, 'engine' => (string) $o->engine_version,
 					'decl_period' => new EmtvabePeriod($o->period_type, (int) $o->period_year, (int) $o->period_num));
 			}
 			if ((string) $o->grid !== '') {
@@ -463,6 +463,13 @@ class EmtvabeDeclarationService
 			if (isset($current[$k])) {
 				$item = $current[$k];
 				if ($item['fact']->hash($item['code']) === $s['hash']) {
+					continue;
+				}
+				// Closed with the 1.0 rules, document unchanged, and the 1.0 rules
+				// still give the code filed: only the rules changed. A filed
+				// return stays as filed (a user reclassification is still reported).
+				if (version_compare($s['engine'] !== '' ? $s['engine'] : '1.0', '1.1', '<') && $item['fact']->hash($s['old_code']) === $s['hash']
+					&& $this->legacyCode($item['fact'], $b) === $s['old_code']) {
 					continue;
 				}
 				$reason = 'EmtvabeChangeModified';
@@ -1069,5 +1076,63 @@ class EmtvabeDeclarationService
 	{
 		$sha = $this->store($kind === 'ICO' ? 'intracom' : 'clientlisting', $name, $xml);
 		$this->logEvent(0, 'XML_' . $kind, $name . ' sha256 ' . $sha, $user);
+	}
+
+	/**
+	 * Code the 1.0 rules give a line: one classification forced on the line or
+	 * the invoice for every line (line first), no inheritance by a credit
+	 * note, VAT code read as such (no VATEX).
+	 *
+	 * @param EmtvabeLineFact      $f Line
+	 * @param EmtvabeReturnBuilder $b Builder
+	 * @return string
+	 */
+	public function legacyCode(EmtvabeLineFact $f, EmtvabeReturnBuilder $b)
+	{
+		$old = clone $f;
+		$old->override = $f->override !== '' ? $f->override : ($f->docOverrideInherited ? '' : $f->docOverride);
+		$old->docOverride = '';
+		$old->docOverrideInherited = false;
+		$old->vatIntent = null;
+		return $b->item($old)['code'];
+	}
+
+	/**
+	 * Customer invoices not in a closed return whose classification differs
+	 * between the 1.0 and the 1.1 rules (default of the document on taxed
+	 * lines, incompatible VAT code, credit note inheriting a default).
+	 *
+	 * @param int $limit Maximum number of documents
+	 * @return array<int,array{type:string,id:int,ref:string,op:string}>
+	 */
+	public function scopeChangeDocuments($limit = 50)
+	{
+		$sql = "SELECT DISTINCT f.rowid, f.ref, COALESCE(NULLIF(e.emtvabe_operation, ''), se.emtvabe_operation) as op FROM " . MAIN_DB_PREFIX . "facture as f"
+			. " LEFT JOIN " . MAIN_DB_PREFIX . "facture_extrafields as e ON e.fk_object = f.rowid"
+			. " LEFT JOIN " . MAIN_DB_PREFIX . "facture_extrafields as se ON se.fk_object = f.fk_facture_source AND f.type = 2"
+			. " WHERE f.entity = " . $this->entity . " AND f.fk_statut IN (1,2)"
+			. " AND ((e.emtvabe_operation IS NOT NULL AND e.emtvabe_operation <> '') OR (se.emtvabe_operation IS NOT NULL AND se.emtvabe_operation <> ''))"
+			. " AND NOT EXISTS (SELECT 1 FROM " . MAIN_DB_PREFIX . "emtvabe_declaration_line as sl INNER JOIN " . MAIN_DB_PREFIX . "emtvabe_declaration as sd ON sd.rowid = sl.fk_declaration"
+			. " WHERE sd.entity = " . $this->entity . " AND sd.status = " . self::STATUS_CLOSED . " AND sl.source_type = 'facture' AND sl.fk_source = f.rowid)"
+			. " ORDER BY f.rowid DESC";
+		$resql = $this->db->query($sql . $this->db->plimit(500));
+		$docs = array();
+		while ($resql && ($o = $this->db->fetch_object($resql))) {
+			$docs[] = $o;
+		}
+		$b = $this->builder();
+		$out = array();
+		foreach ($docs as $o) {
+			foreach ($this->repo->sales('', '', array(), null, (int) $o->rowid) as $f) {
+				if ($b->item($f)['code'] !== $this->legacyCode($f, $b)) {
+					$out[] = array('type' => 'facture', 'id' => (int) $o->rowid, 'ref' => (string) $o->ref, 'op' => (string) $o->op);
+					break;
+				}
+			}
+			if (count($out) >= $limit) {
+				break;
+			}
+		}
+		return $out;
 	}
 }

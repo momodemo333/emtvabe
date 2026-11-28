@@ -45,7 +45,7 @@
    s'ils facturent une TVA étrangère (charge non déductible, valeur par
    défaut) ou la TVA belge (fournisseur identifié en Belgique).
 
-## 2. Codes TVA des lignes
+## 2. Codes TVA et codes VATEX des lignes
 
 Pour les ventes à 0 %, le module se fie d'abord au **code TVA** de la ligne
 (dictionnaire des taux) : `INTRA`, `EXPORT`, `REVERSE`, `EXEMPT`. Ces codes
@@ -53,16 +53,36 @@ sont créés à l'activation s'ils manquent (mêmes valeurs que le module
 emPeppol). Choisissez-les sur vos lignes à 0 % : la déclaration, les mentions
 et la facture électronique en profitent.
 
+Chaque code TVA peut aussi porter un **code VATEX** (code d'exonération de la
+facture électronique, liste CEF : `VATEX-EU-IC`, `VATEX-EU-AE`, `VATEX-EU-G`,
+`VATEX-EU-132`…). Le module le cherche, dans cet ordre :
+
+1. la colonne **einvoice_vatex** du dictionnaire des taux (Dolibarr 24 et
+   suivants : Configuration > Dictionnaires > Taux de TVA) ;
+2. le **code d'exonération de la société** (Configuration > Société), pour les
+   lignes à 0 % sans code d'un vendeur en régime de la franchise ;
+3. la table de correspondance d'**emPeppol**, s'il est installé ;
+4. la **correspondance d'emtvabe** (Configuration > Codes VATEX), modifiable.
+
+Un code VATEX suffit donc à classer un code TVA que vous avez créé vous-même
+(par exemple `0 % (AEX)` avec `VATEX-EU-AE` : cocontractant). En Dolibarr 24
+et suivants, l'onglet **Codes VATEX** propose de reporter les codes connus
+dans le dictionnaire, après aperçu : seuls les taux vides sont remplis. Pour
+changer le motif d'un code déjà utilisé, créez plutôt un nouveau code : le
+motif des anciennes factures serait recalculé.
+
 ## 3. Classement des ventes
 
 Le premier cas qui s'applique l'emporte.
 
 | # | Condition | Opération | Grilles |
 |---|---|---|---|
-| 1 | Classement forcé sur la ligne ou la facture | celui choisi | — |
-| 2 | Ligne de titre ou sans montant ; avoir utilisé comme remise | hors déclaration | — |
+| 1 | Ligne de titre ou sans montant ; avoir utilisé comme remise | hors déclaration | — |
+| 2 | Classement forcé sur la **ligne** | celui choisi | — |
+| 2 bis | Classement par défaut de la facture « Non déclaré » | hors déclaration | — |
 | 3 | Taux 6, 12 ou 21 % | vente en Belgique | 01 / 02 / 03 + TVA en 54 |
 | 3 bis | Autre taux | **alerte bloquante** (OSS ou erreur) | — |
+| 3 ter | 0 %, **classement par défaut de la facture**, code TVA compatible ou vide | celui choisi | — |
 | 4 | Code `INTRA` | livraison intracom (bien) / service intracom | 46 / 44 |
 | 5 | Code `EXPORT` | exportation (bien) / service hors UE | 47 |
 | 6 | Code `REVERSE` | client belge : cocontractant ; client UE : service intracom ; hors UE : 47 | 45 / 44 / 47 |
@@ -71,6 +91,18 @@ Le premier cas qui s'applique l'emporte.
 | 9 | 0 %, client UE sans numéro | **alerte bloquante** | — |
 | 10 | 0 %, client hors UE | exportation ou service hors UE | 47 |
 | 11 | 0 %, client belge sans code | **alerte bloquante** : choisissez (cocontractant, taux zéro, exemption, hors déclaration) | — |
+
+**Défaut de la facture, surcharge par ligne.** Le classement par défaut de la
+facture (onglet TVA belge) ne vaut que pour ses lignes à 0 % : une ligne taxée
+garde toujours son taux. Il sert surtout quand une ligne suit une autre : les
+frais de port d'une livraison intracommunautaire sont un service dans
+Dolibarr, mais suivent la livraison des biens (grille 46, code L du relevé) si
+la facture est classée « Livraison intracommunautaire ». Une ligne dont le
+code TVA dit autre chose (ex. `EXEMPT` sur une facture intracommunautaire)
+garde son code, avec un avertissement ; forcez-la sur la ligne si c'est voulu.
+Un avoir sans classement propre reprend celui de la facture qu'il corrige.
+Depuis la version 1.1.0, ce défaut ne touche plus les lignes taxées : la
+configuration liste les factures des périodes non clôturées concernées.
 
 Autres classements possibles par forçage : taux zéro belge (00), opération
 triangulaire ABC (46, code T du relevé).
@@ -192,6 +224,18 @@ client :
 | Exemption art. 44 | « Exemption de TVA - art. 44 du Code de la TVA » |
 | Rénovation à 6 % (à choisir sur la facture) | « Taux de TVA : En l'absence de contestation par écrit… » (AR n° 20, tableau A, rubrique XXXI) |
 | Franchise | « Régime particulier de la franchise de taxe » (art. 5, § 1er, 10° quater AR n° 1) |
+
+Quand une facture porte **plusieurs motifs** (par exemple une livraison et
+un service intracommunautaires), chaque mention est numérotée et donne la base
+qu'elle couvre : « (1) Base 4 200,00 € — Livraison intracommunautaire… »,
+comme l'art. 5, § 1er, 8° de l'AR n° 1 le demande. Une facture à un seul motif
+garde sa mention seule. La facture électronique n'admet qu'un motif
+d'exonération par catégorie : deux motifs d'exemption différents sur une même
+facture donnent un avertissement.
+
+L'onglet **TVA belge** montre aussi, pour chaque ligne, la catégorie TVA et le
+code VATEX que la facture électronique doit porter, déduits du classement
+retenu (un service intracommunautaire est en catégorie AE).
 
 Les textes sont modifiables (Configuration > Mentions sur facture). Rien n'est
 écrit en base : la mention est recalculée à chaque génération du PDF.

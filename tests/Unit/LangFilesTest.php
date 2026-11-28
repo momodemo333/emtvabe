@@ -52,6 +52,16 @@ class LangFilesTest extends TestCase
 					$this->fail($l . ' ' . $k . ': ' . $e->getMessage());
 				}
 				$this->assertIsString($res);
+				// Dolibarr 18-19: plain sprintf, no pre-processing; a lone "%"
+				// throws a ValueError (fatal) or eats a parameter ("% s").
+				try {
+					$raw = sprintf($v, 'A', 'B', 'C', 'D');
+				} catch (\Throwable $e) {
+					$this->fail($l . ' ' . $k . ' (Dolibarr 18-19): ' . $e->getMessage());
+				}
+				if (strpos($v, '%s') === false) {
+					$this->assertSame(str_replace('%%', '%', $v), $raw, $l . ' ' . $k . ' (Dolibarr 18-19)');
+				}
 			}
 		}
 	}

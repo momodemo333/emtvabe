@@ -62,11 +62,12 @@ class ActionsEmtvabe
 	 */
 	public function printCommonFooter($parameters, &$object, &$action, $hookmanager)
 	{
-		if (isModEnabled('emtvabe') && getDolGlobalString('EMTVABE_DB_VERSION') !== '1.0.0') {
-			dol_include_once('/emtvabe/class/emtvabemigrations.class.php');
-			if (class_exists('EmtvabeMigrations')) {
-				EmtvabeMigrations::runIfNeeded($this->db);
-			}
+		if (!isModEnabled('emtvabe')) {
+			return 0;
+		}
+		dol_include_once('/emtvabe/class/emtvabemigrations.class.php');
+		if (class_exists('EmtvabeMigrations') && getDolGlobalString('EMTVABE_DB_VERSION') !== EmtvabeMigrations::MODULE_VERSION) {
+			EmtvabeMigrations::runIfNeeded($this->db);
 		}
 		return 0;
 	}
@@ -105,20 +106,48 @@ class ActionsEmtvabe
 		$svc = new EmtvabeDeclarationService($db, $conf->entity);
 		$b = $svc->builder();
 		$codes = array();
+		$lines = array();
 		foreach ($svc->repo->sales('', '', array(), null, (int) $invoiceId) as $f) {
-			$codes[$f->lineId] = $b->item($f)['code'];
+			$it = $b->item($f);
+			$codes[$f->lineId] = $it['code'];
+			$lines[] = array('code' => $it['code'], 'base' => (float) $f->totalHt, 'category' => $it['category'], 'vatex' => $it['vatex']);
 		}
 		$choice = '';
 		$resql = $db->query("SELECT emtvabe_mention FROM " . MAIN_DB_PREFIX . "facture_extrafields WHERE fk_object = " . (int) $invoiceId);
 		if ($resql && ($o = $db->fetch_object($resql))) {
 			$choice = (string) $o->emtvabe_mention;
 		}
-		$r = EmtvabeMentionResolver::resolve(array_values($codes), EmtvabeDeclarationService::settings()['regime'], $choice);
-		$texts = array();
-		foreach ($r['keys'] as $k) {
-			$texts[] = self::mentionText($k, $outputlangs);
+		// Bases in the currency of the document, like the amounts of the PDF
+		$currency = $conf->currency;
+		if (isModEnabled('multicurrency') && !empty($lines)) {
+			$resql = $db->query("SELECT multicurrency_code FROM " . MAIN_DB_PREFIX . "facture WHERE rowid = " . (int) $invoiceId);
+			$o = $resql ? $db->fetch_object($resql) : null;
+			if ($o && !empty($o->multicurrency_code) && $o->multicurrency_code !== $conf->currency) {
+				$mc = array();
+				$resql = $db->query("SELECT rowid, multicurrency_total_ht FROM " . MAIN_DB_PREFIX . "facturedet WHERE fk_facture = " . (int) $invoiceId);
+				while ($resql && ($l = $db->fetch_object($resql))) {
+					$mc[(int) $l->rowid] = (float) $l->multicurrency_total_ht;
+				}
+				$i = 0;
+				foreach (array_keys($codes) as $lineId) {
+					$lines[$i]['base'] = isset($mc[$lineId]) ? $mc[$lineId] : $lines[$i]['base'];
+					$i++;
+				}
+				$currency = $o->multicurrency_code;
+			}
 		}
-		return array('keys' => $r['keys'], 'texts' => $texts, 'warnings' => $r['warnings'], 'codes' => $codes);
+		$r = EmtvabeMentionResolver::groups($lines, EmtvabeDeclarationService::settings()['regime'], $choice);
+		$texts = array();
+		$n = 0;
+		foreach ($r['keys'] as $k) {
+			$text = self::mentionText($k, $outputlangs);
+			if ($r['numbered'] && $k !== 'FRANCHISE' && isset($r['bases'][$k])) {
+				$n++;
+				$text = $outputlangs->transnoentities('EmtvabeMentionNumbered', $n, price($r['bases'][$k], 0, $outputlangs, 1, -1, 2, $currency), $text);
+			}
+			$texts[] = $text;
+		}
+		return array('keys' => $r['keys'], 'texts' => $texts, 'warnings' => $r['warnings'], 'codes' => $codes, 'bases' => $r['bases'], 'numbered' => $r['numbered']);
 	}
 
 	/**
@@ -133,6 +162,15 @@ class ActionsEmtvabe
 	public function beforePDFCreation($parameters, &$object, &$action, $hookmanager)
 	{
 		global $conf, $mysoc;
+		// A generation that failed before afterPDFCreation left its text: PDFs
+		// are generated one after the other, so any pending text is a leftover.
+		foreach (self::$added as $k => $left) {
+			$conf->global->INVOICE_FREE_TEXT = self::removeText((string) ($conf->global->INVOICE_FREE_TEXT ?? ''), $left);
+			unset(self::$added[$k]);
+			if ($conf->global->INVOICE_FREE_TEXT === '') {
+				unset($conf->global->INVOICE_FREE_TEXT);
+			}
+		}
 		if (!isModEnabled('emtvabe') || !getDolGlobalInt('EMTVABE_MENTIONS_ON_PDF', 1) || !is_object($object) || empty($object->id) || !empty($object->specimen)) {
 			return 0;
 		}

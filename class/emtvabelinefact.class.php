@@ -68,6 +68,18 @@ class EmtvabeLineFact
 	/** @var string VAT code of the line (vat_src_code: INTRA, EXPORT, REVERSE, EXEMPT…) */
 	public $vatCode = '';
 
+	/** @var string VATEX code resolved for the line ('' none) */
+	public $vatex = '';
+
+	/** @var string VAT category (UNCL 5305) resolved for the line */
+	public $vatCategory = '';
+
+	/** @var string Where the VATEX code comes from (core, company, empeppol, module, code) */
+	public $vatexSource = '';
+
+	/** @var string|null Intent given by EmtvabeVatexResolver; null: not resolved, the classifier reads vatCode */
+	public $vatIntent = null;
+
 	/** @var float Line total excluding VAT, signed as stored */
 	public $totalHt = 0.0;
 
@@ -79,6 +91,12 @@ class EmtvabeLineFact
 
 	/** @var string Operation code forced on the line or the document ('' = automatic) */
 	public $override = '';
+
+	/** @var string Default operation of the document: applies only to lines at 0 % without override (and to every line for S_IGNORE / P_IGNORE) */
+	public $docOverride = '';
+
+	/** @var bool docOverride comes from the invoice a credit note corrects */
+	public $docOverrideInherited = false;
 
 	/** @var string Purchase profile code resolved (line > product > supplier > default) */
 	public $profileCode = '';

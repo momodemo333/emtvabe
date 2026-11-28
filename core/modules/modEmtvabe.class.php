@@ -45,7 +45,7 @@ class modEmtvabe extends DolibarrModules
 		$this->editor_name = 'E-dem SRL';
 		$this->editor_url = 'https://www.e-dem.com';
 
-		$this->version = '1.0.0';
+		$this->version = '1.1.0';
 		$this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
 		$this->picto = 'fa-landmark';
 		$this->url_last_version = 'https://raw.githubusercontent.com/momodemo333/emtvabe/main/VERSION';
@@ -74,7 +74,7 @@ class modEmtvabe extends DolibarrModules
 		$this->langfiles = array('emtvabe@emtvabe');
 
 		$this->phpmin = array(8, 1);
-		$this->need_dolibarr_version = array(21, 0);
+		$this->need_dolibarr_version = array(18, 0);
 
 		$this->const = array(
 			array('EMTVABE_REGIME', 'chaine', 'normal', 'VAT regime of the company: normal or franchise', 0, 'current', 0),

@@ -9,7 +9,7 @@ define('EMTVABE_MODULE_DIR', dirname(__DIR__));
 
 foreach (array('emtvabevatnumber', 'emtvabeperiod', 'emtvabelinefact', 'emtvabeclassifier', 'emtvabegridmapper',
 	'emtvabecalculator', 'emtvabereturnbuilder', 'emtvabeintervatxml', 'emtvabexsdvalidator', 'emtvabelistingbuilder',
-	'emtvabementionresolver') as $c) {
+	'emtvabementionresolver', 'emtvabevatexresolver') as $c) {
 	require_once EMTVABE_MODULE_DIR . '/class/' . $c . '.class.php';
 }
 require_once __DIR__ . '/Fixtures/DatasetA.php';

@@ -77,9 +77,8 @@ build-release:
 	done
 	@if grep -rq "this->version = '$(VERSION)'" $(BUILD_DIR)/$(MODULE_NAME)/core/modules/modEmtvabe.class.php && \
 		grep -q "MODULE_VERSION = '$(VERSION)'" $(BUILD_DIR)/$(MODULE_NAME)/class/emtvabemigrations.class.php && \
-		grep -q "EMTVABE_DB_VERSION') !== '$(VERSION)'" $(BUILD_DIR)/$(MODULE_NAME)/class/actions_emtvabe.class.php && \
 		grep -qx "$(VERSION)" VERSION; then :; \
-		else echo "$(RED)Version mismatch between descriptor, EmtvabeMigrations::MODULE_VERSION, ActionsEmtvabe::printCommonFooter and VERSION$(NC)"; exit 1; fi
+		else echo "$(RED)Version mismatch between descriptor, EmtvabeMigrations::MODULE_VERSION and VERSION$(NC)"; exit 1; fi
 	@rm -f $(RELEASE_DIR)/$(RELEASE_FILENAME) $(RELEASE_DIR)/$(RELEASE_FILENAME).sha256
 	@cd $(BUILD_DIR) && zip -qr $(RELEASE_DIR)/$(RELEASE_FILENAME) $(MODULE_NAME)/
 	@cd $(RELEASE_DIR) && sha256sum $(RELEASE_FILENAME) > $(RELEASE_FILENAME).sha256

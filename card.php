@@ -52,6 +52,11 @@ if ($object->fetch($id) <= 0 || (int) $object->entity !== (int) $conf->entity) {
 	accessforbidden();
 }
 $object->fetch_thirdparty();
+if (!is_object($object->thirdparty)) {
+	// Third party deleted or not readable: show the invoice anyway
+	require_once DOL_DOCUMENT_ROOT . '/societe/class/societe.class.php';
+	$object->thirdparty = new Societe($db);
+}
 // Same access rules as the invoice card (sales representatives, external users).
 if ($element === 'facture') {
 	restrictedArea($user, 'facture', $object->id);
@@ -108,12 +113,12 @@ if ($element === 'facture') {
 	$head = facture_prepare_head($object);
 	print dol_get_fiche_head($head, 'emtvabe', $langs->trans('InvoiceCustomer'), -1, 'bill');
 	$linkback = '<a href="' . DOL_URL_ROOT . '/compta/facture/list.php?restore_lastsearch_values=1">' . $langs->trans('BackToList') . '</a>';
-	dol_banner_tab($object, 'ref', $linkback, 1, 'ref', 'ref', '<div class="refidno">' . $object->thirdparty->getNomUrl(1) . '</div>');
+	dol_banner_tab($object, 'ref', $linkback, 1, 'ref', 'ref', '<div class="refidno">' . ($object->thirdparty->id > 0 ? $object->thirdparty->getNomUrl(1) : '') . '</div>');
 } else {
 	$head = facturefourn_prepare_head($object);
 	print dol_get_fiche_head($head, 'emtvabe', $langs->trans('SupplierInvoice'), -1, 'supplier_invoice');
 	$linkback = '<a href="' . DOL_URL_ROOT . '/fourn/facture/list.php?restore_lastsearch_values=1">' . $langs->trans('BackToList') . '</a>';
-	dol_banner_tab($object, 'ref', $linkback, 1, 'ref', 'ref', '<div class="refidno">' . $object->thirdparty->getNomUrl(1) . '</div>');
+	dol_banner_tab($object, 'ref', $linkback, 1, 'ref', 'ref', '<div class="refidno">' . ($object->thirdparty->id > 0 ? $object->thirdparty->getNomUrl(1) : '') . '</div>');
 }
 print '<div class="clearboth"></div>';
 
@@ -193,7 +198,13 @@ foreach ($object->lines as $line) {
 	$it = $items[$lid] ?? null;
 	$desc = $line->product_ref ? $line->product_ref . ' - ' . $line->product_label : dol_trunc(dol_string_nohtmltag((string) ($line->desc ?? $line->description ?? '')), 60);
 	print '<tr class="oddeven"><td class="tdoverflowmax300">' . dol_escape_htmltag($desc) . '</td>';
-	print '<td class="right">' . vatrate((string) $line->tva_tx) . (!empty($line->vat_src_code) ? ' (' . dol_escape_htmltag($line->vat_src_code) . ')' : '') . '</td>';
+	print '<td class="right">' . vatrate((string) $line->tva_tx) . (!empty($line->vat_src_code) ? ' (' . dol_escape_htmltag($line->vat_src_code) . ')' : '');
+	if ($it && !empty($it['category'])) {
+		// What the e-invoice should carry, from the operation retained
+		$src = $it['fact']->vatexSource !== '' ? ' — ' . $langs->trans('EmtvabeVatexSrc_' . $it['fact']->vatexSource) . ' : ' . $it['fact']->vatex : '';
+		print '<br><span class="opacitymedium small" title="' . dol_escape_htmltag($langs->trans('EmtvabeVatexOfOperation') . $src) . '">' . dol_escape_htmltag($it['category'] . ($it['vatex'] !== '' ? ' ' . $it['vatex'] : '')) . '</span>';
+	}
+	print '</td>';
 	print '<td class="right">' . emtvabe_amount($line->total_ht) . '</td><td class="right">' . emtvabe_amount($element === 'facture' ? $line->total_tva : $line->total_tva) . '</td>';
 	if ($it) {
 		$alerts = '';
@@ -225,7 +236,16 @@ print '</table></div>';
 
 if ($canEdit) {
 	print '<table class="noborder centpercent"><tr class="liste_titre"><th colspan="2">' . $langs->trans('EmtvabeDocumentSettings') . '</th></tr>';
-	print '<tr class="oddeven"><td class="titlefield">' . $langs->trans('EmtvabeDocOperation') . '</td><td>' . emtvabe_select_operation('doc_op', $direction, $docOp) . ' <span class="opacitymedium">' . $langs->trans('EmtvabeDocOperationHelp') . '</span></td></tr>';
+	$inherited = '';
+	if ($element === 'facture' && (int) $object->type === 2 && $docOp === '' && !empty($object->fk_facture_source)) {
+		$resql = $db->query("SELECT f.ref, e.emtvabe_operation FROM " . MAIN_DB_PREFIX . "facture as f LEFT JOIN " . MAIN_DB_PREFIX . "facture_extrafields as e ON e.fk_object = f.rowid WHERE f.rowid = " . (int) $object->fk_facture_source);
+		$src = $resql ? $db->fetch_object($resql) : null;
+		if ($src && (string) $src->emtvabe_operation !== '') {
+			$inherited = '<br>' . img_picto('', 'info', 'class="pictofixedwidth"') . $langs->trans('EmtvabeDocOperationInherited', dol_escape_htmltag($src->ref), dol_escape_htmltag($langs->transnoentities('EmtvabeOp_' . $src->emtvabe_operation)));
+		}
+	}
+	print '<tr class="oddeven"><td class="titlefield">' . $langs->trans($direction === 'purchase' ? 'EmtvabeDocOperationPurchase' : 'EmtvabeDocOperation') . '</td><td>' . emtvabe_select_operation('doc_op', $direction, $docOp)
+		. ' <span class="opacitymedium">' . $langs->trans($direction === 'purchase' ? 'EmtvabeDocOperationHelpPurchase' : 'EmtvabeDocOperationHelp') . '</span>' . $inherited . '</td></tr>';
 	if ($element === 'facture') {
 		print '<tr class="oddeven"><td>' . $langs->trans('EmtvabeFieldMention') . '</td><td><select name="mention" class="flat"><option value="">' . $langs->trans('EmtvabeAutomatic') . '</option>';
 		foreach (array('reno6', 'none') as $k) {

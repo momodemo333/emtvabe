@@ -1,5 +1,51 @@
 # Changelog
 
+## 1.1.0 — 2026-11-28
+
+VATEX codes, document / line classification, Dolibarr 18 to 25.
+
+- **VATEX codes** (exemption codes of e-invoicing): read from the VAT rate
+  dictionary of the core (`einvoice_vatex`, Dolibarr 24 and later, detected
+  from the schema), then the exemption code of the company (franchise), the
+  emPeppol table when present, and a correspondence of emtvabe (VAT code →
+  VATEX) editable in the new **VATEX codes** setup tab. On Dolibarr 24+, a
+  button fills `einvoice_vatex` for the Belgian rates, after a preview; it
+  never overwrites a value. No new table: an upgrade 23 → 24 keeps every
+  setting.
+- Each sale line now gets the **VAT category and VATEX code** the e-invoice
+  should carry, derived from its final operation (an intra-community service
+  is AE, not K), shown on the Belgian VAT tab of the invoice, and a public
+  read-only API `EmtvabeInvoiceTax` (experimental) for other modules.
+- **Default classification of the document + override per line** (customer
+  invoices): the default set on an invoice now applies only to its lines at
+  0 % whose VAT code does not say otherwise (shipping of an intra-community
+  supply follows the goods); taxed lines keep their rate (except "Not
+  declared"). A credit note takes the default of the invoice it corrects.
+  Supplier invoices keep the 1.0 behaviour (the default applies to every
+  line). **Behaviour change**: the setup lists the customer invoices of
+  periods not closed whose classification changes; periods closed with 1.0
+  stay as filed (only a change made by the user is reported).
+- **Mentions grouped by reason**: with two reasons or more on one invoice,
+  each mention is numbered and shows its taxable amount (art. 5, § 1, 8° of
+  RD no. 1); a single mention prints as before.
+- New warnings: VAT code contradicting the default of the invoice, forced
+  classification inconsistent with the country of the customer or with the
+  VATEX code of the rate, several exemption reasons on one invoice.
+- **Compatibility**: Dolibarr 18 to 25 (beta), tested on 18.0.8, 19.0.4,
+  20.0.4, 21.0.1, 22.0.4, 23.0.2, 24.0.0-beta and 25.0.0-beta. Translations
+  safe with the `sprintf()` of Dolibarr 18-19 (no lone `%`).
+- Franchise scheme: the exemption code of the company is only a detail of the
+  franchise; intra-community services and exports of a franchisee keep their
+  classification.
+- Setup: the VATEX tab warns on a code missing from the VATEX list published
+  by Peppol and on a VATEX code put on a taxed rate; filling the core
+  dictionary is reserved to administrators and to the rates of the current
+  entity. Numbered mentions show their base in the currency of the invoice.
+- Fixes: automatic database migration after an update of the module files
+  (the check was tied to 1.0.0); fatal error on the Belgian VAT tab of an
+  invoice whose third party was deleted; free text of the PDF left modified
+  when a PDF generation failed.
+
 ## 1.0.0 — 2026-11-27
 
 First public release.

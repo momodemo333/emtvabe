@@ -1,7 +1,7 @@
 # emtvabe — Belgian VAT for Dolibarr
 
 [![License: GPL v3](https://img.shields.io/badge/license-GPL%20v3-blue.svg)](LICENSE)
-[![Dolibarr](https://img.shields.io/badge/Dolibarr-%E2%89%A5%2021-263c5c.svg)](https://www.dolibarr.org)
+[![Dolibarr](https://img.shields.io/badge/Dolibarr-18%E2%80%9325-263c5c.svg)](https://www.dolibarr.org)
 [![PHP](https://img.shields.io/badge/PHP-%E2%89%A5%208.1-777bb4.svg)](https://www.php.net)
 [![Latest release](https://img.shields.io/github/v/release/momodemo333/emtvabe)](https://github.com/momodemo333/emtvabe/releases/latest)
 
@@ -74,6 +74,15 @@ detail) instead of retyping every invoice.
   of art. 20 RD no. 1, exempt intra-community supply, export, service outside
   the EU, exemption art. 44, the 6 % renovation mention (legal text), franchise
   scheme. French and Dutch texts taken from the legal texts, editable.
+- **VATEX codes and e-invoicing**: each sale line gets the VAT category and
+  the exemption code (VATEX) its e-invoice should carry, derived from the
+  operation retained. Codes are read from the rate dictionary of the core
+  (`einvoice_vatex`, Dolibarr 24+), the emPeppol table or the emtvabe
+  correspondence; on Dolibarr 24+, one button fills the dictionary.
+- **Default per invoice, override per line**: a default classification of the
+  invoice for its lines at 0 % (shipping of an intra-community supply follows
+  the goods), an override on any line; several reasons on one invoice print
+  numbered mentions with their taxable amount.
 - French, Dutch and English; permissions (read, prepare, close, set up);
   multi-company.
 
@@ -102,7 +111,7 @@ detail) instead of retyping every invoice.
 5. Set the purchase profile of your main suppliers (**Billing > Belgian VAT >
    Supplier purchase profiles**).
 
-Requirements: Dolibarr ≥ 21 (tested on 23), PHP ≥ 8.1 with the `dom`
+Requirements: Dolibarr 18 to 25 (see [Compatibility](#compatibility)), PHP ≥ 8.1 with the `dom`
 extension, MySQL or MariaDB; modules Invoices and Third parties enabled.
 
 ## How a return is prepared
@@ -119,6 +128,27 @@ extension, MySQL or MariaDB; modules Invoices and Third parties enabled.
 
 The classification rules and the grid of every operation are described in the
 [user guide](docs/USER-GUIDE-EN.md) ([français](docs/USER-GUIDE.md)).
+
+## Compatibility
+
+Each version was tested by installing the release zip on a clean instance,
+enabling the module, running the integration tests (in a rolled-back
+transaction: return, Intervat XML validated against the XSD, listings, PDF
+mentions, closing and reopening, VATEX codes), checking every page of the
+module, then uninstalling it.
+
+| Dolibarr | PHP | VATEX source | Result (1.1.0) |
+|---|---|---|---|
+| 18.0.8 | 8.1 | emtvabe correspondence | ✅ 126 / 126 |
+| 19.0.4 | 8.1 | emPeppol table + emtvabe | ✅ 126 / 126 |
+| 20.0.4 | 8.2 | emtvabe correspondence | ✅ 128 / 128 |
+| 21.0.1 | 8.1 | emtvabe correspondence | ✅ 128 / 128 |
+| 22.0.4 | 8.1 | emPeppol table + emtvabe | ✅ 128 / 128 |
+| 23.0.2 | 8.2 | emPeppol table + emtvabe (upgrade to 24 simulated) | ✅ 128 / 128 |
+| 24.0.0-beta | 8.2 | core column `einvoice_vatex` | ✅ 125 / 125 |
+| 25.0.0-beta | 8.3 | core column `einvoice_vatex` | ✅ 125 / 125 |
+
+On 23.0.2 the test is an update 1.0.0 → 1.1.0 of an existing installation (automatic migration). 24.0.0 final was not available at release time: tested on the beta. The number of checks depends on the version (PDF models present, core VATEX column or simulation of its addition).
 
 ## Known limitations
 

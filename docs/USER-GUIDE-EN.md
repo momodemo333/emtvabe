@@ -42,12 +42,30 @@
    foreign VAT (non-deductible cost, the default) or Belgian VAT (supplier
    registered in Belgium).
 
-## 2. VAT codes of the lines
+## 2. VAT codes and VATEX codes of the lines
 
 For sales at 0 %, the module first relies on the **VAT code** of the line
 (dictionary of rates): `INTRA`, `EXPORT`, `REVERSE`, `EXEMPT`. These codes are
 created on activation when missing (same values as the emPeppol module). Use
 them on your 0 % lines: the return, the mentions and the e-invoice benefit.
+
+Each VAT code may also carry a **VATEX code** (exemption code of e-invoicing,
+CEF list: `VATEX-EU-IC`, `VATEX-EU-AE`, `VATEX-EU-G`, `VATEX-EU-132`…). The
+module looks for it in this order:
+
+1. the column **einvoice_vatex** of the rate dictionary (Dolibarr 24 and
+   later: Setup > Dictionaries > VAT rates);
+2. the **exemption code of the company** (Setup > Company), for lines at 0 %
+   without code of a seller under the franchise scheme;
+3. the correspondence table of **emPeppol**, when installed;
+4. the **correspondence of emtvabe** (Setup > VATEX codes), editable.
+
+A VATEX code is therefore enough to classify a VAT code of your own (e.g.
+`0 % (AEX)` with `VATEX-EU-AE`: co-contractor). On Dolibarr 24 and later, the
+**VATEX codes** tab offers to copy the known codes to the dictionary, after a
+preview: only empty rates are filled. To change the reason of a code already
+used, create a new code instead: the reason of older invoices would be
+computed again.
 
 ## 3. Classification of sales
 
@@ -55,10 +73,12 @@ The first matching case wins.
 
 | # | Condition | Operation | Grids |
 |---|---|---|---|
-| 1 | Classification forced on the line or invoice | as chosen | — |
-| 2 | Title line or no amount; credit note used as a discount | not declared | — |
+| 1 | Title line or no amount; credit note used as a discount | not declared | — |
+| 2 | Classification forced on the **line** | as chosen | — |
+| 2b | Default classification of the invoice "Not declared" | not declared | — |
 | 3 | Rate 6, 12 or 21 % | sale in Belgium | 01 / 02 / 03 + VAT in 54 |
 | 3b | Other rate | **blocking alert** (OSS or error) | — |
+| 3c | 0 %, **default classification of the invoice**, VAT code compatible or empty | as chosen | — |
 | 4 | Code `INTRA` | intra-community supply (goods) / service | 46 / 44 |
 | 5 | Code `EXPORT` | export (goods) / service outside the EU | 47 |
 | 6 | Code `REVERSE` | Belgian customer: co-contractor; EU customer: intra-community service; outside the EU: 47 | 45 / 44 / 47 |
@@ -67,6 +87,18 @@ The first matching case wins.
 | 9 | 0 %, EU customer without number | **blocking alert** | — |
 | 10 | 0 %, customer outside the EU | export or service outside the EU | 47 |
 | 11 | 0 %, Belgian customer without code | **blocking alert**: choose (co-contractor, zero rate, exemption, not declared) | — |
+
+**Default of the invoice, override per line.** The default classification of
+the invoice (Belgian VAT tab) only applies to its lines at 0 %: a taxed line
+always keeps its rate. It is mostly useful when a line follows another one:
+shipping costs of an intra-community supply are a service in Dolibarr, but
+follow the supply of the goods (grid 46, code L of the listing) when the
+invoice is classified "Intra-community supply". A line whose VAT code says
+something else (e.g. `EXEMPT` on an intra-community invoice) keeps its code,
+with a warning; force it on the line if intended. A credit note without its
+own classification takes the one of the invoice it corrects. Since version
+1.1.0 this default no longer reaches taxed lines: the setup lists the invoices
+of periods not closed that are concerned.
 
 Other classifications available by forcing: Belgian zero rate (00),
 triangular ABC sale (46, code T of the listing).
@@ -174,7 +206,18 @@ return of the year.
 Added at the bottom of the PDF invoice, whatever the model, in the customer's
 language. French and Dutch texts are the legal ones (art. 5 and 20 of RD
 no. 1, rubric XXXI of table A of RD no. 20); English texts are translations
-(only French, Dutch and German are legally binding). Texts can be changed
+(only French, Dutch and German are legally binding). When an invoice carries **several reasons** (e.g. an intra-community supply
+and an intra-community service), each mention is numbered and shows the
+taxable amount it covers: "(1) Taxable amount 4,200.00 € — …", as art. 5,
+§ 1, 8° of RD no. 1 requires. An invoice with one reason keeps its single
+mention. The e-invoice accepts only one exemption reason per category: two
+different exemption reasons on one invoice give a warning.
+
+The **Belgian VAT** tab also shows, for each line, the VAT category and the
+VATEX code the e-invoice should carry, derived from the classification
+retained (an intra-community service is in category AE).
+
+Texts can be changed
 (Setup > Invoice mentions). Nothing is written to the database: the mention is
 computed again at each PDF generation. The **Belgian VAT** tab of the invoice
 shows the mention that will be printed.

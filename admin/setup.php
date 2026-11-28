@@ -28,6 +28,7 @@ require_once DOL_DOCUMENT_ROOT . '/core/lib/admin.lib.php';
 dol_include_once('/emtvabe/lib/emtvabe.lib.php');
 dol_include_once('/emtvabe/class/emtvabemigrations.class.php');
 dol_include_once('/emtvabe/class/emtvabementionresolver.class.php');
+dol_include_once('/emtvabe/class/emtvabevatexsource.class.php');
 
 /**
  * @var Conf $conf
@@ -99,6 +100,49 @@ if ($action === 'savementions') {
 	exit;
 }
 
+if ($action === 'savevatexmap') {
+	$map = array();
+	$codes = GETPOST('vx_code', 'array');
+	$values = GETPOST('vx_value', 'array');
+	$bad = array();
+	$unknown = array();
+	foreach ((array) $codes as $i => $c) {
+		$c = strtoupper(trim((string) $c));
+		$v = EmtvabeVatexResolver::clean(isset($values[$i]) ? $values[$i] : '');
+		if ($c === '' || $v === '') {
+			continue;
+		}
+		if (!preg_match('/^[A-Z0-9_+.-]{1,10}$/', $c) || !EmtvabeVatexResolver::isValidCode($v)) {
+			$bad[] = $c . ' = ' . $v;
+			continue;
+		}
+		$map[$c] = $v;
+		if (!EmtvabeVatexResolver::isKnownCode($v)) {
+			$unknown[] = $c . ' = ' . $v;
+		}
+	}
+	$ok = EmtvabeVatexSource::saveModuleMap($db, $map);
+	if (!empty($unknown)) {
+		setEventMessages($langs->trans('EmtvabeVatexUnknown'), $unknown, 'warnings');
+	}
+	if (!empty($bad)) {
+		setEventMessages($langs->trans('EmtvabeVatexInvalid'), $bad, 'warnings');
+	}
+	setEventMessages($langs->trans($ok ? 'SetupSaved' : 'Error'), null, $ok ? 'mesgs' : 'errors');
+	header('Location: ' . $_SERVER['PHP_SELF'] . '?tab=vatex');
+	exit;
+}
+if ($action === 'confirm_fillvatex' && $user->admin && EmtvabeVatexSource::hasCoreColumn($db)) {
+	$n = EmtvabeVatexSource::fillCoreColumn($db, array_map('intval', (array) GETPOST('fill', 'array')));
+	if ($n >= 0) {
+		setEventMessages($langs->trans('EmtvabeVatexFilled', $n), null);
+	} else {
+		setEventMessages($langs->trans('Error'), null, 'errors');
+	}
+	header('Location: ' . $_SERVER['PHP_SELF'] . '?tab=vatex');
+	exit;
+}
+
 llxHeader('', $langs->trans('EmtvabeSetup'), '', '', 0, 0, '', '', '', 'mod-emtvabe page-admin');
 $linkback = '<a href="' . DOL_URL_ROOT . '/admin/modules.php?restore_lastsearch_values=1">' . $langs->trans('BackToModuleList') . '</a>';
 print load_fiche_titre($langs->trans('EmtvabeSetup'), $linkback, 'title_setup');
@@ -139,6 +183,19 @@ if ($tab === 'settings') {
 	print '<tr class="oddeven"><td>' . $langs->trans('EmtvabeSchema') . '</td><td>' . ($schema['ok'] ? img_picto('', 'tick') . ' OK' : img_error() . ' ' . dol_escape_htmltag(json_encode(array('tables' => $schema['missing_tables'], 'columns' => $schema['missing_columns'])))) . '</td></tr>';
 	print '<tr class="oddeven"><td>' . $langs->trans('EmtvabeXsd') . '</td><td>' . dol_escape_htmltag(implode(', ', EmtvabeXsdValidator::SCHEMAS)) . ' — ' . (class_exists('DOMDocument') ? img_picto('', 'tick') . ' dom' : img_error() . ' dom') . '</td></tr>';
 	print '</table><div class="center"><a class="button" href="' . $_SERVER['PHP_SELF'] . '?action=setrepair&token=' . newToken() . '">' . $langs->trans('EmtvabeRepair') . '</a></div>';
+}
+
+if ($tab === 'settings') {
+	$changed = $svc->scopeChangeDocuments();
+	if (!empty($changed)) {
+		print '<br>' . load_fiche_titre($langs->trans('EmtvabeScopeChangeTitle'), '', '');
+		print info_admin($langs->trans('EmtvabeScopeChangeHelp'), 0, 0, 'warning');
+		print '<table class="noborder centpercent"><tr class="liste_titre"><th>' . $langs->trans('Ref') . '</th><th>' . $langs->trans('EmtvabeDocOperation') . '</th></tr>';
+		foreach ($changed as $c) {
+			print '<tr class="oddeven"><td>' . emtvabe_doc_link($c['type'], $c['id'], $c['ref']) . '</td><td>' . dol_escape_htmltag($langs->trans('EmtvabeOp_' . $c['op'])) . '</td></tr>';
+		}
+		print '</table>';
+	}
 }
 
 if ($tab === 'profiles') {
@@ -182,6 +239,108 @@ if ($tab === 'mentions') {
 		print '</tr>';
 	}
 	print '</table><div class="center"><input type="submit" class="button" value="' . $langs->trans('Save') . '"></div></form>';
+}
+
+if ($tab === 'vatex') {
+	$core = EmtvabeVatexSource::hasCoreColumn($db);
+	$peppol = EmtvabeVatexSource::hasEmpeppolTable($db);
+	$company = getDolGlobalString('MAIN_INFO_SOCIETE_VAT_EXEMPTION_CODE');
+	$map = EmtvabeVatexSource::moduleMap();
+	$resolver = EmtvabeVatexSource::resolver($db);
+	$rows = EmtvabeVatexSource::rows($db);
+	$yes = function ($b) {
+		return $b ? img_picto('', 'tick') : img_picto('', 'cross');
+	};
+	print '<p class="opacitymedium">' . $langs->trans('EmtvabeVatexHelp') . '</p>';
+	print '<table class="noborder centpercent"><tr class="liste_titre"><th colspan="2">' . $langs->trans('EmtvabeVatexSources') . '</th></tr>';
+	print '<tr class="oddeven"><td class="titlefieldmiddle">1. ' . $langs->trans('EmtvabeVatexSrc_core') . '</td><td>' . $yes($core) . ' ' . $langs->trans($core ? 'EmtvabeVatexCoreYes' : 'EmtvabeVatexCoreNo') . '</td></tr>';
+	print '<tr class="oddeven"><td>2. ' . $langs->trans('EmtvabeVatexSrc_company') . '</td><td>' . ($company !== '' ? '<code>' . dol_escape_htmltag($company) . '</code>' : '<span class="opacitymedium">' . $langs->trans('None') . '</span>')
+		. ' — ' . $langs->trans(getDolGlobalString('EMTVABE_REGIME', 'normal') === 'franchise' ? 'EmtvabeVatexCompanyUsed' : 'EmtvabeVatexCompanyUnused') . '</td></tr>';
+	print '<tr class="oddeven"><td>3. ' . $langs->trans('EmtvabeVatexSrc_empeppol') . '</td><td>' . $yes($peppol) . '</td></tr>';
+	print '<tr class="oddeven"><td>4. ' . $langs->trans('EmtvabeVatexSrc_module') . '</td><td>' . count($map) . '</td></tr>';
+	print '</table><br>';
+
+	// Rates at 0 % of the dictionary and the code each one resolves to
+	print '<table class="noborder centpercent"><tr class="liste_titre"><th>' . $langs->trans('Code') . '</th><th class="right">' . $langs->trans('Rate') . '</th><th class="center">' . $langs->trans('Active') . '</th>';
+	if ($core) {
+		print '<th>einvoice_vatex</th>';
+	}
+	if ($peppol) {
+		print '<th>emPeppol</th>';
+	}
+	print '<th>' . $langs->trans('EmtvabeVatexSrc_module') . '</th><th>' . $langs->trans('EmtvabeVatexResolved') . '</th><th>' . $langs->trans('EmtvabeVatexCategory') . '</th><th>' . $langs->trans('EmtvabeVatexSource') . '</th></tr>';
+	foreach ($rows as $r) {
+		if ($r['rate'] > 0 && (string) $r['core'] === '' && $r['empeppol'] === '') {
+			continue;
+		}
+		$x = $resolver->resolve($r['rate'], $r['code']);
+		print '<tr class="oddeven"><td>' . ($r['code'] !== '' ? dol_escape_htmltag($r['code']) : '<span class="opacitymedium">—</span>') . '</td><td class="right">' . vatrate((string) $r['rate']) . '</td><td class="center">' . $yes($r['active']) . '</td>';
+		if ($core) {
+			print '<td>' . dol_escape_htmltag((string) $r['core']) . '</td>';
+		}
+		if ($peppol) {
+			print '<td>' . dol_escape_htmltag($r['empeppol']) . '</td>';
+		}
+		$m = strtoupper($r['code']);
+		$warn = array();
+		if ($r['rate'] > 0) {
+			$warn[] = $langs->trans('EmtvabeVatexOnTaxedRate');
+		}
+		foreach (array((string) $r['core'], $r['empeppol'], isset($map[$m]) ? $map[$m] : '') as $v) {
+			if ($v !== '' && !EmtvabeVatexResolver::isKnownCode($v)) {
+				$warn[] = $langs->trans('EmtvabeVatexUnknown') . ' ' . $v;
+			}
+		}
+		print '<td>' . (isset($map[$m]) ? dol_escape_htmltag($map[$m]) : '') . '</td><td><code>' . dol_escape_htmltag($x['vatex']) . '</code></td><td>' . dol_escape_htmltag($x['category']) . '</td>';
+		print '<td>' . ($x['source'] !== '' ? $langs->trans('EmtvabeVatexSrc_' . $x['source']) : '');
+		foreach (array_unique($warn) as $w) {
+			print '<br>' . img_warning() . ' ' . dol_escape_htmltag($w);
+		}
+		print '</td></tr>';
+	}
+	print '</table><br>';
+
+	// Correspondence of emtvabe
+	print load_fiche_titre($langs->trans('EmtvabeVatexMapTitle'), '', '');
+	print '<p class="opacitymedium">' . $langs->trans($core ? 'EmtvabeVatexMapHelpCore' : 'EmtvabeVatexMapHelp') . '</p>';
+	print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '?tab=vatex"><input type="hidden" name="token" value="' . newToken() . '"><input type="hidden" name="action" value="savevatexmap">';
+	print '<table class="noborder centpercent"><tr class="liste_titre"><th>' . $langs->trans('EmtvabeVatexVatCode') . '</th><th>' . $langs->trans('EmtvabeVatexCode') . '</th></tr>';
+	$codes = array_keys($map);
+	foreach ($rows as $r) {
+		if ($r['rate'] <= 0 && $r['code'] !== '' && !in_array(strtoupper($r['code']), $codes, true)) {
+			$codes[] = strtoupper($r['code']);
+		}
+	}
+	$codes[] = '';
+	foreach ($codes as $i => $c) {
+		print '<tr class="oddeven"><td><input type="text" class="flat width100" maxlength="10" name="vx_code[' . $i . ']" value="' . dol_escape_htmltag($c) . '"></td>';
+		print '<td><input type="text" class="flat minwidth200" maxlength="32" name="vx_value[' . $i . ']" value="' . dol_escape_htmltag(isset($map[$c]) ? $map[$c] : '') . '" placeholder="VATEX-EU-…"></td></tr>';
+	}
+	print '</table><div class="center"><input type="submit" class="button" value="' . $langs->trans('Save') . '"></div></form>';
+
+	// Dolibarr 24+: fill the core column, never overwriting a value
+	if ($core && $user->admin) {
+		$preview = EmtvabeVatexSource::fillPreview($db);
+		print '<br>' . load_fiche_titre($langs->trans('EmtvabeVatexFillTitle'), '', '');
+		print '<p class="opacitymedium">' . $langs->trans('EmtvabeVatexFillHelp') . '</p>';
+		if (empty($preview['fill'])) {
+			print '<p>' . $langs->trans('EmtvabeVatexFillNothing') . '</p>';
+		} else {
+			print '<form method="POST" action="' . $_SERVER['PHP_SELF'] . '?tab=vatex"><input type="hidden" name="token" value="' . newToken() . '"><input type="hidden" name="action" value="confirm_fillvatex">';
+			print '<table class="noborder centpercent"><tr class="liste_titre"><th class="center">' . $langs->trans('Select') . '</th><th>' . $langs->trans('Code') . '</th><th>einvoice_vatex</th><th>' . $langs->trans('EmtvabeVatexSource') . '</th></tr>';
+			foreach ($preview['fill'] as $p) {
+				print '<tr class="oddeven"><td class="center"><input type="checkbox" name="fill[]" value="' . (int) $p['rowid'] . '" checked></td><td>' . dol_escape_htmltag($p['code']) . '</td><td><span class="opacitymedium">' . $langs->trans('EmtvabeVatexEmpty') . '</span> → <code>' . dol_escape_htmltag($p['vatex']) . '</code></td><td>' . $langs->trans('EmtvabeVatexSrc_' . $p['source']) . '</td></tr>';
+			}
+			print '</table><div class="center"><input type="submit" class="button" value="' . dol_escape_htmltag($langs->trans('EmtvabeVatexFillButton')) . '"></div></form>';
+		}
+		if (!empty($preview['conflicts'])) {
+			print '<div class="warning">' . $langs->trans('EmtvabeVatexConflicts') . '<ul>';
+			foreach ($preview['conflicts'] as $c) {
+				print '<li>' . dol_escape_htmltag($c['code']) . ' : <code>' . dol_escape_htmltag($c['core']) . '</code> (' . $langs->trans('EmtvabeVatexProposed') . ' <code>' . dol_escape_htmltag($c['proposed']) . '</code>)</li>';
+			}
+			print '</ul></div>';
+		}
+	}
 }
 
 print dol_get_fiche_end();

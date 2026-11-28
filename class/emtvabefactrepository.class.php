@@ -44,6 +44,21 @@ class EmtvabeFactRepository
 		$this->entity = (int) $entity;
 	}
 
+	/** @var EmtvabeVatexResolver|null */
+	private $vatex = null;
+
+	/**
+	 * @return EmtvabeVatexResolver
+	 */
+	public function vatexResolver()
+	{
+		if ($this->vatex === null) {
+			dol_include_once('/emtvabe/class/emtvabevatexsource.class.php');
+			$this->vatex = EmtvabeVatexSource::resolver($this->db);
+		}
+		return $this->vatex;
+	}
+
 	/**
 	 * Condition on the lines: dated in [from, to], or (when $lateRanges is
 	 * given) dated in one of these closed ranges; never a line already kept
@@ -91,7 +106,7 @@ class EmtvabeFactRepository
 		$sql = "SELECT f.rowid as docid, f.ref, f.datef, f.type, f.fk_soc, fs.datef as origin_date,"
 			. " s.nom as socname, s.tva_intra, c.code as country, te.code as typent,"
 			. " d.rowid as lineid, d.product_type, d.tva_tx, d.vat_src_code, d.total_ht, d.total_tva, d.fk_product, p.tva_tx as product_rate,"
-			. " rx.rowid as discount_id, fd.type as discount_source_type, fe.emtvabe_operation as doc_op, de.emtvabe_operation as line_op"
+			. " rx.rowid as discount_id, fd.type as discount_source_type, fe.emtvabe_operation as doc_op, de.emtvabe_operation as line_op, fse.emtvabe_operation as source_doc_op"
 			. " FROM " . MAIN_DB_PREFIX . "facture as f"
 			. " INNER JOIN " . MAIN_DB_PREFIX . "facturedet as d ON d.fk_facture = f.rowid"
 			. " LEFT JOIN " . MAIN_DB_PREFIX . "facture as fs ON fs.rowid = f.fk_facture_source"
@@ -103,6 +118,7 @@ class EmtvabeFactRepository
 			. " LEFT JOIN " . MAIN_DB_PREFIX . "facture as fd ON fd.rowid = rx.fk_facture_source"
 			. " LEFT JOIN " . MAIN_DB_PREFIX . "facture_extrafields as fe ON fe.fk_object = f.rowid"
 			. " LEFT JOIN " . MAIN_DB_PREFIX . "facturedet_extrafields as de ON de.fk_object = d.rowid"
+			. " LEFT JOIN " . MAIN_DB_PREFIX . "facture_extrafields as fse ON fse.fk_object = f.fk_facture_source"
 			. " WHERE f.entity = " . $this->entity . " AND f.fk_statut IN (" . ($docId > 0 ? '0,1,2' : '1,2') . ") AND f.type IN (" . $types . ")";
 		$sql .= $docId > 0 ? " AND f.rowid = " . (int) $docId : $this->where('f', 'd', 'facture', $from, $to, $lateRanges, $lineIds);
 		$sql .= " ORDER BY f.datef, f.rowid, d.rang, d.rowid";
@@ -117,7 +133,10 @@ class EmtvabeFactRepository
 			$f->direction = EmtvabeLineFact::SALE;
 			$f->sourceType = 'facture';
 			$this->fillCommon($f, $o);
-			$f->override = (string) ($o->line_op ?: $o->doc_op);
+			$f->override = (string) $o->line_op;
+			// A credit note without its own default takes the one of the invoice it corrects
+			$f->docOverride = (string) ($o->doc_op ?: ((int) $o->type === 2 ? $o->source_doc_op : ''));
+			$f->docOverrideInherited = (string) $o->doc_op === '' && $f->docOverride !== '';
 			$this->fillDiscount($f, $o);
 			$out[] = $f;
 		}
@@ -173,7 +192,8 @@ class EmtvabeFactRepository
 			if (!empty($o->ref_supplier)) {
 				$f->docRef .= ' (' . $o->ref_supplier . ')';
 			}
-			$f->override = (string) ($o->line_op ?: $o->doc_op);
+			$f->override = (string) $o->line_op;
+			$f->docOverride = (string) $o->doc_op;
 			$f->reverseCharge = !empty($o->vat_reverse_charge);
 			$f->profileCode = (string) ($o->line_profile ?: ($o->product_profile ?: $o->soc_profile));
 			$f->supplierVat = (string) $o->emtvabe_supplier_vat;
@@ -230,6 +250,11 @@ class EmtvabeFactRepository
 		$f->productType = (int) $o->product_type;
 		$f->rate = (float) $o->tva_tx;
 		$f->vatCode = (string) $o->vat_src_code;
+		$x = $this->vatexResolver()->resolve($f->rate, $f->vatCode);
+		$f->vatex = $x['vatex'];
+		$f->vatCategory = $x['category'];
+		$f->vatexSource = $x['source'];
+		$f->vatIntent = $x['intent'];
 		$f->totalHt = (float) $o->total_ht;
 		$f->totalVat = (float) $o->total_tva;
 		$f->productRate = ($o->fk_product > 0 && $o->product_rate !== null) ? (float) $o->product_rate : null;

@@ -27,6 +27,7 @@ function emtvabe_admin_prepare_head()
 	$head[$h++] = array(dol_buildpath('/emtvabe/admin/setup.php', 1), $langs->trans('Settings'), 'settings');
 	$head[$h++] = array(dol_buildpath('/emtvabe/admin/setup.php', 1) . '?tab=profiles', $langs->trans('EmtvabeProfiles'), 'profiles');
 	$head[$h++] = array(dol_buildpath('/emtvabe/admin/setup.php', 1) . '?tab=mentions', $langs->trans('EmtvabeMentions'), 'mentions');
+	$head[$h++] = array(dol_buildpath('/emtvabe/admin/setup.php', 1) . '?tab=vatex', $langs->trans('EmtvabeVatexTab'), 'vatex');
 	$head[$h++] = array(dol_buildpath('/emtvabe/admin/about.php', 1), $langs->trans('About'), 'about');
 	return $head;
 }

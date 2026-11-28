@@ -21,11 +21,12 @@
 dol_include_once('/emtvabe/class/emtvabemigrationhelper.class.php');
 dol_include_once('/emtvabe/class/emtvabegridmapper.class.php');
 dol_include_once('/emtvabe/class/emtvabeclassifier.class.php');
+dol_include_once('/emtvabe/class/emtvabevatexsource.class.php');
 
 class EmtvabeMigrations
 {
 	/** Keep in sync with modEmtvabe::$version */
-	const MODULE_VERSION = '1.0.0';
+	const MODULE_VERSION = '1.1.0';
 
 	/** Tables of the module, in creation order */
 	const TABLES = array('emtvabe_declaration', 'emtvabe_declaration_grid', 'emtvabe_declaration_line', 'emtvabe_adjustment', 'emtvabe_profile', 'emtvabe_event');
@@ -67,6 +68,9 @@ class EmtvabeMigrations
 		});
 		$helper->addCallbackMigration('1.0.0', function ($db) {
 			return self::check(self::initSettings($db), 'settings');
+		});
+		$helper->addCallbackMigration('1.1.0', function ($db) {
+			return self::check(self::initVatexMap($db), 'VATEX correspondence');
 		});
 		return $helper;
 	}
@@ -322,21 +326,45 @@ class EmtvabeMigrations
 		global $conf;
 		$hasEntity = self::columnExists($db, 'c_tva', 'entity');
 		$hasType = self::columnExists($db, 'c_tva', 'type_vat');
+		$hasVatex = self::columnExists($db, 'c_tva', 'einvoice_vatex');
+		$map = EmtvabeVatexResolver::DEFAULT_MAP;
 		$ok = true;
 		foreach (self::VAT_CODES as $code => $note) {
 			$resql = $db->query("SELECT rowid FROM " . MAIN_DB_PREFIX . "c_tva WHERE fk_pays = " . $fkPays . " AND code = '" . $db->escape($code) . "'" . ($hasEntity ? " AND entity = " . (int) $conf->entity : ""));
 			if ($resql && $db->num_rows($resql) > 0) {
 				continue;
 			}
+			$vatex = ($hasVatex && isset($map[$code])) ? $map[$code] : ''; // Dolibarr 24+: the row carries its VATEX code
 			$sql = "INSERT INTO " . MAIN_DB_PREFIX . "c_tva (fk_pays, code, taux, localtax1, localtax1_type, localtax2, localtax2_type, recuperableonly, note, active"
-				. ($hasEntity ? ", entity" : "") . ($hasType ? ", type_vat" : "") . ") VALUES (" . $fkPays . ", '" . $db->escape($code) . "', 0, '0', '0', '0', '0', 0, '" . $db->escape($note) . "', 1"
-				. ($hasEntity ? ", " . (int) $conf->entity : "") . ($hasType ? ", 0" : "") . ")";
+				. ($hasEntity ? ", entity" : "") . ($hasType ? ", type_vat" : "") . ($vatex !== '' ? ", einvoice_vatex" : "")
+				. ") VALUES (" . $fkPays . ", '" . $db->escape($code) . "', 0, '0', '0', '0', '0', 0, '" . $db->escape($note) . "', 1"
+				. ($hasEntity ? ", " . (int) $conf->entity : "") . ($hasType ? ", 0" : "") . ($vatex !== '' ? ", '" . $db->escape($vatex) . "'" : "") . ")";
 			if (!$db->query($sql)) {
 				dol_syslog('emtvabe: VAT code ' . $code . ': ' . $db->lasterror(), LOG_WARNING);
 				$ok = false;
 			}
 		}
 		return $ok;
+	}
+
+	/**
+	 * Correspondence VAT code => VATEX of emtvabe, used when the core does not
+	 * carry the code (Dolibarr < 24, or column left empty). Kept as it is on
+	 * every later run and across a Dolibarr upgrade.
+	 *
+	 * @param DoliDB $db Database handler
+	 * @return bool
+	 */
+	public static function initVatexMap($db)
+	{
+		global $conf;
+		if (getDolGlobalString(EmtvabeVatexSource::MAP_CONST) !== '') {
+			return true;
+		}
+		if (!function_exists('dolibarr_set_const')) {
+			require_once DOL_DOCUMENT_ROOT . '/core/lib/admin.lib.php';
+		}
+		return dolibarr_set_const($db, EmtvabeVatexSource::MAP_CONST, json_encode(EmtvabeVatexResolver::DEFAULT_MAP), 'chaine', 0, '', $conf->entity) > 0;
 	}
 
 	/**

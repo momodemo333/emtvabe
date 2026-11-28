@@ -74,7 +74,17 @@ class EmtvabeReturnBuilder
 		}
 		$c = $this->classifier->classify($f);
 		$postings = $c['code'] !== '' ? $this->mapper->postings($c['code'], $f, $profile) : array();
-		return array('fact' => $f, 'code' => $c['code'], 'trace' => $c['trace'], 'alerts' => $c['alerts'], 'postings' => $postings, 'profile' => $profile);
+		$tax = array('category' => '', 'vatex' => '', 'conflict' => false);
+		if ($f->direction !== EmtvabeLineFact::PURCHASE && $c['code'] !== '') {
+			$tax = EmtvabeVatexResolver::forOperation($c['code'], $f->vatex);
+			// Only a classification chosen by the user can contradict the VAT
+			// code of the line; the automatic rules already warn on their own.
+			if ($tax['conflict'] && in_array($c['trace'], array('EmtvabeRuleOverrideLine', 'EmtvabeRuleOverrideDoc'), true)) {
+				$c['alerts'][] = array('level' => EmtvabeClassifier::WARN, 'key' => 'EmtvabeAlertVatexOverridden');
+			}
+		}
+		return array('fact' => $f, 'code' => $c['code'], 'trace' => $c['trace'], 'alerts' => $c['alerts'], 'postings' => $postings, 'profile' => $profile,
+			'category' => $tax['category'], 'vatex' => $tax['vatex']);
 	}
 
 	/**

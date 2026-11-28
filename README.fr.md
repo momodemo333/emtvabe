@@ -1,7 +1,7 @@
 # emtvabe — TVA belge pour Dolibarr
 
 [![Licence : GPL v3](https://img.shields.io/badge/licence-GPL%20v3-blue.svg)](LICENSE)
-[![Dolibarr](https://img.shields.io/badge/Dolibarr-%E2%89%A5%2021-263c5c.svg)](https://www.dolibarr.org)
+[![Dolibarr](https://img.shields.io/badge/Dolibarr-18%E2%80%9325-263c5c.svg)](https://www.dolibarr.org)
 [![PHP](https://img.shields.io/badge/PHP-%E2%89%A5%208.1-777bb4.svg)](https://www.php.net)
 [![Dernière version](https://img.shields.io/github/v/release/momodemo333/emtvabe)](https://github.com/momodemo333/emtvabe/releases/latest)
 
@@ -77,6 +77,17 @@ récapitulatif, CSV détaillé) au lieu de ressaisir chaque facture.
   exportation, service hors UE, exemption art. 44, mention de rénovation à 6 %
   (texte légal), franchise. Textes français et néerlandais repris des textes
   légaux, modifiables.
+- **Codes VATEX et facture électronique** : chaque ligne de vente reçoit la
+  catégorie TVA et le code d'exonération (VATEX) que sa facture électronique
+  doit porter, déduits de l'opération retenue. Les codes viennent du
+  dictionnaire des taux du cœur (`einvoice_vatex`, Dolibarr 24+), de la table
+  d'emPeppol ou de la correspondance d'emtvabe ; en Dolibarr 24+, un bouton
+  remplit le dictionnaire.
+- **Défaut par facture, surcharge par ligne** : un classement par défaut de la
+  facture pour ses lignes à 0 % (les frais de port d'une livraison
+  intracommunautaire suivent les biens), un classement forcé sur n'importe
+  quelle ligne ; plusieurs motifs sur une facture impriment des mentions
+  numérotées avec leur base.
 - Français, néerlandais et anglais ; droits (consulter, préparer, clôturer,
   configurer) ; multi-société.
 
@@ -106,7 +117,7 @@ récapitulatif, CSV détaillé) au lieu de ressaisir chaque facture.
 5. Donnez un profil d'achat à vos principaux fournisseurs (**Facturation > TVA
    belge > Profils d'achat des fournisseurs**).
 
-Prérequis : Dolibarr ≥ 21 (testé sur la 23), PHP ≥ 8.1 avec l'extension `dom`,
+Prérequis : Dolibarr 18 à 25 (voir [Compatibilité](#compatibilité)), PHP ≥ 8.1 avec l'extension `dom`,
 MySQL ou MariaDB ; modules Factures et Tiers activés.
 
 ## Préparer une déclaration
@@ -124,6 +135,27 @@ MySQL ou MariaDB ; modules Factures et Tiers activés.
 
 Les règles de classement et la grille de chaque opération sont décrites dans le
 [guide d'utilisation](docs/USER-GUIDE.md) ([English](docs/USER-GUIDE-EN.md)).
+
+## Compatibilité
+
+Chaque version a été testée en installant le zip de la version sur une
+instance, en activant le module, en lançant les tests d'intégration (dans une
+transaction annulée : déclaration, XML Intervat validé contre le XSD, listings,
+mentions sur le PDF, clôture et réouverture, codes VATEX), en contrôlant chaque
+page du module, puis en le désinstallant.
+
+| Dolibarr | PHP | Source des codes VATEX | Résultat (1.1.0) |
+|---|---|---|---|
+| 18.0.8 | 8.1 | correspondance d'emtvabe | ✅ 126 / 126 |
+| 19.0.4 | 8.1 | table d'emPeppol + emtvabe | ✅ 126 / 126 |
+| 20.0.4 | 8.2 | correspondance d'emtvabe | ✅ 128 / 128 |
+| 21.0.1 | 8.1 | correspondance d'emtvabe | ✅ 128 / 128 |
+| 22.0.4 | 8.1 | table d'emPeppol + emtvabe | ✅ 128 / 128 |
+| 23.0.2 | 8.2 | table d'emPeppol + emtvabe (passage à la 24 simulé) | ✅ 128 / 128 |
+| 24.0.0-beta | 8.2 | colonne du cœur `einvoice_vatex` | ✅ 125 / 125 |
+| 25.0.0-beta | 8.3 | colonne du cœur `einvoice_vatex` | ✅ 125 / 125 |
+
+Sur la 23.0.2, le test est une mise à jour 1.0.0 → 1.1.0 d'une installation existante (migration automatique). La 24.0.0 finale n'était pas disponible à la publication : testé sur la bêta. Le nombre de contrôles varie selon la version (modèles PDF présents, colonne VATEX du cœur ou simulation de son ajout).
 
 ## Limites connues
 
