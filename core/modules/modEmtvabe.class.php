@@ -45,10 +45,10 @@ class modEmtvabe extends DolibarrModules
 		$this->editor_name = 'E-dem SRL';
 		$this->editor_url = 'https://www.e-dem.com';
 
-		$this->version = '1.1.0';
+		$this->version = '1.1.1';
 		$this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
 		$this->picto = 'fa-landmark';
-		$this->url_last_version = 'https://raw.githubusercontent.com/momodemo333/emtvabe/main/VERSION';
+		$this->url_last_version = $this->edemVersionCheckUrl('https://www.e-dem.com/dolibarr/emtvabe/last_version.php');
 
 		$this->module_parts = array(
 			'triggers' => 0,
@@ -200,5 +200,44 @@ class modEmtvabe extends DolibarrModules
 	public function remove($options = '')
 	{
 		return $this->_remove(array(), $options);
+	}
+
+	/**
+	 * Build the version-check URL called by Dolibarr (Setup > Modules > "Check for updates").
+	 * Adds anonymous usage statistics (E-dem telemetry protocol v1): module, Dolibarr and PHP versions,
+	 * plus one-way hashes identifying the installation. No personal data, no network call, no SQL.
+	 *
+	 * @param string $baseUrl Version file URL
+	 * @return string
+	 */
+	private function edemVersionCheckUrl($baseUrl)
+	{
+		try {
+			global $conf, $dolibarr_main_prod;
+			$secret = '';
+			$src = 'u';
+			if (is_object($conf) && isset($conf->file) && !empty($conf->file->instance_unique_id)) {
+				$secret = (string) $conf->file->instance_unique_id;
+			}
+			if ($secret === '') {
+				// Old installation without instance_unique_id: fall back on its paths
+				$secret = (defined('DOL_DOCUMENT_ROOT') ? DOL_DOCUMENT_ROOT : '').'|'.(defined('DOL_DATA_ROOT') ? DOL_DATA_ROOT : '');
+				$src = 'p';
+			}
+			$host = defined('DOL_MAIN_URL_ROOT') ? strtolower((string) parse_url(DOL_MAIN_URL_ROOT, PHP_URL_HOST)) : '';
+			$params = array(
+				't' => 1,
+				'v' => (string) $this->version,
+				'dv' => defined('DOL_VERSION') ? DOL_VERSION : '',
+				'php' => PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION,
+				'iid' => substr(hash('sha256', 'edem-telemetry-v1|'.$secret), 0, 32),
+				'hid' => substr(hash('sha256', 'edem-telemetry-v1|'.$secret.'|'.$host), 0, 32),
+				'src' => $src,
+				'env' => empty($dolibarr_main_prod) ? 'dev' : 'prod',
+			);
+			return $baseUrl.'?'.http_build_query($params, '', '&');
+		} catch (\Throwable $e) {
+			return $baseUrl;
+		}
 	}
 }

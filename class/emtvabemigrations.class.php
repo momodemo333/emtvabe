@@ -26,7 +26,7 @@ dol_include_once('/emtvabe/class/emtvabevatexsource.class.php');
 class EmtvabeMigrations
 {
 	/** Keep in sync with modEmtvabe::$version */
-	const MODULE_VERSION = '1.1.0';
+	const MODULE_VERSION = '1.1.1';
 
 	/** Tables of the module, in creation order */
 	const TABLES = array('emtvabe_declaration', 'emtvabe_declaration_grid', 'emtvabe_declaration_line', 'emtvabe_adjustment', 'emtvabe_profile', 'emtvabe_event');

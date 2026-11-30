@@ -178,6 +178,19 @@ On 23.0.2 the test is an update 1.0.0 → 1.1.0 of an existing installation (aut
 - No direct filing through the Intervat API (reserved to registered software
   publishers): you upload the file yourself.
 
+## Privacy
+
+The module makes no network call of its own. When Dolibarr checks for updates
+(Setup > Modules > "Check for updates", or on its own when
+`CHECKLASTVERSION_EXTERNALMODULE` is enabled), it reads the latest version from
+e-dem.com. Since version 1.1.1, this update check sends anonymous statistics: the
+version of the module, of Dolibarr and of PHP (major.minor), production or
+development mode, and an installation identifier hashed one way (SHA-256 of the
+`instance_unique_id` of Dolibarr, which never leaves your server). No company
+name, e-mail, address of your Dolibarr, host name or path is sent, and e-dem.com
+keeps only a shortened IP prefix. Nothing is sent outside an update check. See
+the [privacy policy of e-dem.com](https://www.e-dem.com/en/politique-confidentialite).
+
 ## Contributing, support
 
 Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).

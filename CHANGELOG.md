@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 — 2026-11-30
+
+The update check now sends anonymous statistics (version of the module, of
+Dolibarr and of PHP, installation identifier hashed one way, not reversible).
+The version file moves from GitHub to e-dem.com. No other change.
+
 ## 1.1.0 — 2026-11-28
 
 VATEX codes, document / line classification, Dolibarr 18 to 25.

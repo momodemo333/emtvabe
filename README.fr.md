@@ -189,6 +189,21 @@ Sur la 23.0.2, le test est une mise à jour 1.0.0 → 1.1.0 d'une installation e
 - Pas de dépôt direct par l'API Intervat (réservée aux éditeurs enregistrés) :
   vous déposez le fichier vous-même.
 
+## Confidentialité
+
+Le module ne fait aucun appel réseau de lui-même. Quand Dolibarr vérifie les
+mises à jour (Configuration > Modules > « Vérifier les mises à jour », ou de
+lui-même si `CHECKLASTVERSION_EXTERNALMODULE` est activé), il lit la dernière
+version sur e-dem.com. Depuis la version 1.1.1, cette vérification des mises à jour
+transmet des statistiques anonymes : version du module, de Dolibarr et de PHP
+(majeure.mineure), mode production ou développement, et un identifiant
+d'installation haché non réversible (SHA-256 de l'`instance_unique_id` de
+Dolibarr, qui ne quitte jamais votre serveur). Aucun nom de société, e-mail,
+adresse de votre Dolibarr, nom d'hôte ni chemin n'est transmis, et e-dem.com ne
+conserve qu'un préfixe d'IP tronqué. Rien n'est envoyé en dehors d'une
+vérification des mises à jour. Voir la
+[politique de confidentialité d'e-dem.com](https://www.e-dem.com/fr/politique-confidentialite).
+
 ## Contribuer, support
 
 Les tickets et les pull requests sont bienvenus : voir
