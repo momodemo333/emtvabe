@@ -48,6 +48,10 @@ if ($period === null) {
 $tab = GETPOST('tab', 'aZ09') ?: 'grids';
 $action = GETPOST('action', 'aZ09');
 $gridFilter = GETPOST('grid', 'aZ09');
+emtvabe_refuse_external($user);
+// Names and VAT numbers of third parties are only shown to a user who may see
+// all third parties; amounts and grids are the return of the company.
+$seeAll = emtvabe_sees_all_thirdparties($user);
 $canPrepare = $user->hasRight('emtvabe', 'prepare');
 $canClose = $user->hasRight('emtvabe', 'close');
 $svc = new EmtvabeDeclarationService($db);
@@ -57,6 +61,15 @@ $self = $_SERVER['PHP_SELF'] . '?period=' . urlencode($period->key());
 // ---------------------------------------------------------------------------
 // Actions
 // ---------------------------------------------------------------------------
+// Every action that writes carries the token of the session, checked here
+// whatever the CSRF level of the instance. Forms are POST; the confirmation
+// dialogs of Dolibarr and the XML download (which archives the file) come
+// back as GET with the token.
+if (in_array($action, array('addadjust', 'setapplychanges', 'saveoptions'), true)) {
+	emtvabe_require_token(true);
+} elseif (in_array($action, array('confirm_deladjust', 'confirm_close', 'confirm_reopen', 'savexml'), true)) {
+	emtvabe_require_token(false);
+}
 if ($action === 'addadjust' && $canPrepare) {
 	$amount = price2num(GETPOST('amount', 'alphanohtml'), 'MT');
 	if ($svc->addAdjustment($period, GETPOST('adjgrid', 'aZ09'), (float) $amount, GETPOST('label', 'alphanohtml'), $user) > 0) {
@@ -64,7 +77,7 @@ if ($action === 'addadjust' && $canPrepare) {
 		header('Location: ' . $self . '&tab=adjust');
 		exit;
 	}
-	setEventMessages($langs->trans($svc->error), null, 'errors');
+	setEventMessages(emtvabe_error_text($svc->error), null, 'errors');
 	$tab = 'adjust';
 }
 if ($action === 'confirm_deladjust' && $canPrepare && GETPOST('confirm', 'alpha') === 'yes') {
@@ -75,7 +88,7 @@ if ($action === 'confirm_deladjust' && $canPrepare && GETPOST('confirm', 'alpha'
 if ($action === 'setapplychanges' && $canPrepare) {
 	$n = $svc->applyChanges($period, $user);
 	if ($n < 0) {
-		setEventMessages($langs->trans($svc->error), null, 'errors');
+		setEventMessages(emtvabe_error_text($svc->error), null, 'errors');
 	} else {
 		setEventMessages($langs->trans('EmtvabeChangesApplied', $n), null);
 	}
@@ -101,7 +114,7 @@ if ($action === 'confirm_close' && $canClose && GETPOST('confirm', 'alpha') === 
 	if ($svc->close($period, $user, trim(GETPOST('intervat_ref', 'alphanohtml'))) > 0) {
 		setEventMessages($langs->trans('EmtvabePeriodClosed'), null);
 	} else {
-		setEventMessages($langs->trans($svc->error), null, 'errors');
+		setEventMessages(emtvabe_error_text($svc->error), null, 'errors');
 	}
 	header('Location: ' . $self);
 	exit;
@@ -114,7 +127,7 @@ if ($action === 'confirm_reopen' && $canClose && GETPOST('confirm', 'alpha') ===
 			setEventMessages($langs->trans('EmtvabeWarnReopenedAfterDue'), null, 'warnings');
 		}
 	} else {
-		setEventMessages($langs->trans($svc->error), null, 'errors');
+		setEventMessages(emtvabe_error_text($svc->error), null, 'errors');
 	}
 	header('Location: ' . $self);
 	exit;
@@ -128,7 +141,7 @@ if ($action === 'savexml' && $canPrepare) {
 		print $r['xml'];
 		exit;
 	}
-	setEventMessages($langs->trans('EmtvabeXmlRefused'), array_map(array($langs, 'trans'), $r['errors']), 'errors');
+	setEventMessages($langs->trans('EmtvabeXmlRefused'), array_map('emtvabe_error_text', $r['errors']), 'errors');
 	$tab = 'files';
 }
 if ($action === 'csv' || $action === 'pdf') {
@@ -149,6 +162,12 @@ if ($action === 'csv' || $action === 'pdf') {
 			}
 		}
 	}
+	if (!$seeAll) {
+		foreach ($rows as $k => $r) {
+			$rows[$k]['soc'] = '';
+			$rows[$k]['vat'] = '';
+		}
+	}
 	$d = EmtvabeDeclarationService::declarant();
 	if ($action === 'csv') {
 		$name = 'TVA_BE' . EmtvabeVatNumber::belgianDigits($d['vat']) . '_' . str_replace('-', '', $period->key()) . '_detail.csv';
@@ -156,10 +175,7 @@ if ($action === 'csv' || $action === 'pdf') {
 		header('Content-Disposition: attachment; filename="' . $name . '"');
 		$out = fopen('php://output', 'w');
 		// Text that a spreadsheet would read as a formula is prefixed with a quote.
-		$cell = function ($v) {
-			$v = (string) $v;
-			return ($v !== '' && strpos('=+-@', $v[0]) !== false && !is_numeric($v)) ? "'" . $v : $v;
-		};
+		$cell = 'emtvabe_csv_cell';
 		fwrite($out, "\xEF\xBB\xBF");
 		fputcsv($out, array('section', 'grid', 'amount'), ';');
 		foreach ($c['result']['grids'] as $g => $v) {
@@ -195,6 +211,9 @@ $closed = !empty($c['closed']);
 $grids = $c['result']['grids'];
 
 llxHeader('', $langs->trans('EmtvabeReturnOf', emtvabe_period_label($period)), '', '', 0, 0, '', '', '', 'mod-emtvabe page-declaration');
+if (!$seeAll) {
+	print info_admin($langs->trans('EmtvabeThirdPartiesHidden'), 0, 0, 'info');
+}
 
 if ($action === 'close') {
 	$formq = array(array('type' => 'text', 'name' => 'intervat_ref', 'label' => $langs->trans('EmtvabeIntervatRef'), 'value' => $rec ? (string) $rec->intervat_ref : '', 'morecss' => 'minwidth200'));
@@ -326,7 +345,7 @@ if ($tab === 'detail') {
 			}
 			print '<tr class="oddeven"><td class="nowraponall">' . dol_print_date(dol_stringtotime($f->docDate), 'day') . ($f->late ? ' <span class="badge badge-warning" title="' . dol_escape_htmltag($langs->trans('EmtvabeLateHelp')) . '">' . $langs->trans('EmtvabeLateShort') . '</span>' : '') . '</td>';
 			print '<td class="nowraponall">' . emtvabe_doc_link($f->sourceType, $f->docId, $f->docRef) . ($f->isCreditNote() ? ' <span class="opacitymedium">(' . $langs->trans('CreditNote') . ')</span>' : '') . '</td>';
-			print '<td class="tdoverflowmax200">' . dol_escape_htmltag($f->socName) . ' <span class="opacitymedium">' . dol_escape_htmltag($f->countryCode) . '</span></td>';
+			print '<td class="tdoverflowmax200">' . dol_escape_htmltag($seeAll ? $f->socName : '') . ' <span class="opacitymedium">' . dol_escape_htmltag($f->countryCode) . '</span></td>';
 			print '<td class="right">' . vatrate((string) $f->rate) . ($f->vatCode !== '' ? ' (' . dol_escape_htmltag($f->vatCode) . ')' : '') . '</td>';
 			print '<td class="right">' . emtvabe_amount($f->totalHt) . '</td><td class="right">' . emtvabe_amount($f->totalVat) . '</td>';
 			print '<td>' . ($it['code'] !== '' ? dol_escape_htmltag($langs->trans('EmtvabeOp_' . $it['code'])) : '<span class="error">' . $langs->trans('EmtvabeUnclassified') . '</span>') . $alert
@@ -345,7 +364,7 @@ if ($tab === 'detail') {
 				$sum += (float) $s->amount;
 			}
 			print '<tr class="oddeven"><td>' . dol_print_date($db->jdate($s->doc_date), 'day') . ($s->late ? ' <span class="badge badge-warning">' . $langs->trans('EmtvabeLateShort') . '</span>' : '') . '</td>';
-			print '<td>' . emtvabe_doc_link($s->source_type, $s->fk_source, $s->doc_ref) . '</td><td>' . dol_escape_htmltag((string) $s->socname) . '</td>';
+			print '<td>' . emtvabe_doc_link($s->source_type, $s->fk_source, $s->doc_ref) . '</td><td>' . dol_escape_htmltag($seeAll ? (string) $s->socname : '') . '</td>';
 			print '<td>' . dol_escape_htmltag($langs->trans('EmtvabeOp_' . $s->operation_code)) . ($s->regularized ? ' <span class="opacitymedium">(' . $langs->trans('EmtvabeRegularized') . ')</span>' : '') . '</td>';
 			print '<td>' . ($g !== '' ? '<span class="badge badge-secondary">' . $g . '</span> ' . emtvabe_amount($s->amount) : '') . '</td><td></td></tr>';
 		}
@@ -359,8 +378,8 @@ if ($tab === 'detail') {
 }
 
 if ($tab === 'alerts') {
-	$docLink = function ($f) {
-		return emtvabe_doc_link($f->sourceType, $f->docId, $f->docRef) . ' — ' . dol_escape_htmltag($f->socName);
+	$docLink = function ($f) use ($seeAll) {
+		return emtvabe_doc_link($f->sourceType, $f->docId, $f->docRef) . ($seeAll ? ' — ' . dol_escape_htmltag($f->socName) : '');
 	};
 	print '<h3>' . $langs->trans('EmtvabeBlockingAlerts') . '</h3>';
 	if (empty($c['blocking'])) {
@@ -385,7 +404,8 @@ if ($tab === 'alerts') {
 		}
 		print '</table>';
 		if ($canPrepare) {
-			print '<div class="tabsAction">' . dolGetButtonAction('', $langs->trans('EmtvabeApplyChanges'), 'default', $self . '&action=setapplychanges&token=' . newToken(), '', true) . '</div>';
+			print '<form method="POST" action="' . $self . '&tab=alerts" class="tabsAction"><input type="hidden" name="token" value="' . newToken() . '"><input type="hidden" name="action" value="setapplychanges">';
+			print '<input type="submit" class="butAction" value="' . dol_escape_htmltag($langs->trans('EmtvabeApplyChanges')) . '"></form>';
 		}
 	}
 	print '<h3>' . $langs->trans('EmtvabeWarnings') . '</h3>';

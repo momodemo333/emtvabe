@@ -51,6 +51,9 @@ $set = function ($name, $value) use ($db, $conf) {
 	return dolibarr_set_const($db, $name, $value, 'chaine', 0, '', $conf->entity) > 0;
 };
 
+if (in_array($action, array('save', 'setrepair', 'saveprofiles', 'savementions', 'savevatexmap', 'confirm_fillvatex'), true)) {
+	emtvabe_require_token(true);
+}
 if ($action === 'save') {
 	$ok = true;
 	$r = GETPOST('EMTVABE_REGIME', 'aZ09');
@@ -69,7 +72,7 @@ if ($action === 'save') {
 if ($action === 'setrepair') {
 	$r = EmtvabeMigrations::createHelper($db)->forceRunAll();
 	dolibarr_del_const($db, 'EMTVABE_MIGRATION_FAILED', $conf->entity);
-	setEventMessages(empty($r['errors']) ? $langs->trans('EmtvabeRepairDone') : $langs->trans('Error'), $r['errors'], empty($r['errors']) ? 'mesgs' : 'errors');
+	setEventMessages(empty($r['errors']) ? $langs->trans('EmtvabeRepairDone') : $langs->trans('Error'), emtvabe_escape_messages($r['errors']), empty($r['errors']) ? 'mesgs' : 'errors');
 	header('Location: ' . $_SERVER['PHP_SELF']);
 	exit;
 }
@@ -123,10 +126,10 @@ if ($action === 'savevatexmap') {
 	}
 	$ok = EmtvabeVatexSource::saveModuleMap($db, $map);
 	if (!empty($unknown)) {
-		setEventMessages($langs->trans('EmtvabeVatexUnknown'), $unknown, 'warnings');
+		setEventMessages($langs->trans('EmtvabeVatexUnknown'), emtvabe_escape_messages($unknown), 'warnings');
 	}
 	if (!empty($bad)) {
-		setEventMessages($langs->trans('EmtvabeVatexInvalid'), $bad, 'warnings');
+		setEventMessages($langs->trans('EmtvabeVatexInvalid'), emtvabe_escape_messages($bad), 'warnings');
 	}
 	setEventMessages($langs->trans($ok ? 'SetupSaved' : 'Error'), null, $ok ? 'mesgs' : 'errors');
 	header('Location: ' . $_SERVER['PHP_SELF'] . '?tab=vatex');
@@ -182,7 +185,8 @@ if ($tab === 'settings') {
 	print '<tr class="oddeven"><td class="titlefieldmiddle">' . $langs->trans('EmtvabeDbVersion') . '</td><td>' . dol_escape_htmltag(getDolGlobalString('EMTVABE_DB_VERSION', '-')) . ' / ' . EmtvabeMigrations::MODULE_VERSION . '</td></tr>';
 	print '<tr class="oddeven"><td>' . $langs->trans('EmtvabeSchema') . '</td><td>' . ($schema['ok'] ? img_picto('', 'tick') . ' OK' : img_error() . ' ' . dol_escape_htmltag(json_encode(array('tables' => $schema['missing_tables'], 'columns' => $schema['missing_columns'])))) . '</td></tr>';
 	print '<tr class="oddeven"><td>' . $langs->trans('EmtvabeXsd') . '</td><td>' . dol_escape_htmltag(implode(', ', EmtvabeXsdValidator::SCHEMAS)) . ' — ' . (class_exists('DOMDocument') ? img_picto('', 'tick') . ' dom' : img_error() . ' dom') . '</td></tr>';
-	print '</table><div class="center"><a class="button" href="' . $_SERVER['PHP_SELF'] . '?action=setrepair&token=' . newToken() . '">' . $langs->trans('EmtvabeRepair') . '</a></div>';
+	print '</table><form method="POST" action="' . $_SERVER['PHP_SELF'] . '" class="center"><input type="hidden" name="token" value="' . newToken() . '"><input type="hidden" name="action" value="setrepair">';
+	print '<input type="submit" class="button" value="' . dol_escape_htmltag($langs->trans('EmtvabeRepair')) . '"></form>';
 }
 
 if ($tab === 'settings') {

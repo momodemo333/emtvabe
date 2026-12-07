@@ -7,6 +7,12 @@
  * (at your option) any later version.
  */
 
+// Not a page: nothing to run when the file is requested directly.
+if (!defined('DOL_VERSION') && PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit;
+}
+
 /**
  * \file    lib/emtvabe.lib.php
  * \ingroup emtvabe
@@ -190,4 +196,106 @@ function emtvabe_set_extrafield($db, $table, $id, $field, $value)
 		return true;
 	}
 	return (bool) $db->query("INSERT INTO " . MAIN_DB_PREFIX . $table . " (fk_object, " . $field . ") VALUES (" . (int) $id . ", " . $val . ")");
+}
+
+/**
+ * Tell whether the request carries the anti-CSRF token of the session.
+ *
+ * Checked by the module itself: the protection does not depend on the level of
+ * MAIN_SECURITY_CSRF_WITH_TOKEN chosen by the administrator.
+ *
+ * @return bool
+ */
+function emtvabe_check_token()
+{
+	$token = (string) GETPOST('token', 'alpha');
+	$current = function_exists('currentToken') ? (string) currentToken() : (isset($_SESSION['token']) ? (string) $_SESSION['token'] : '');
+	return $token !== '' && $current !== '' && hash_equals($current, $token);
+}
+
+/**
+ * Stop unless the request carries the token of the session (and is a POST
+ * when $postOnly). To call before any action that writes.
+ *
+ * @param bool $postOnly Refuse anything but POST
+ * @return void
+ */
+function emtvabe_require_token($postOnly = true)
+{
+	$isPost = !empty($_SERVER['REQUEST_METHOD']) && $_SERVER['REQUEST_METHOD'] === 'POST';
+	if (($postOnly && !$isPost) || !emtvabe_check_token()) {
+		accessforbidden('Bad value for CSRF token');
+	}
+}
+
+/**
+ * HTML-escape messages before setEventMessages(), which prints them as HTML.
+ *
+ * @param string[] $messages Messages that may contain data (XSD errors, typed codes)
+ * @return string[]
+ */
+function emtvabe_escape_messages($messages)
+{
+	return array_map('dol_escape_htmltag', is_array($messages) ? array_map('strval', $messages) : array());
+}
+
+/**
+ * Text of an error for setEventMessages(): the translation when the message
+ * is a known key, the escaped message otherwise (trans() returns an unknown
+ * key as it is, without escaping).
+ *
+ * @param string $message Translation key or raw message
+ * @return string
+ */
+function emtvabe_error_text($message)
+{
+	global $langs;
+	$message = (string) $message;
+	$text = $langs->trans($message);
+	return $text === $message ? dol_escape_htmltag($message) : $text;
+}
+
+/**
+ * The pages of the module are company-wide accounting pages: never for an
+ * external user (portal account attached to a third party).
+ *
+ * @param User $user User
+ * @return void
+ */
+function emtvabe_refuse_external($user)
+{
+	if (!empty($user->socid)) {
+		accessforbidden();
+	}
+}
+
+/**
+ * Tell whether the user may see every third party (not limited to those he
+ * is sales representative of).
+ *
+ * @param User $user User
+ * @return bool
+ */
+function emtvabe_sees_all_thirdparties($user)
+{
+	return empty($user->socid) && (bool) $user->hasRight('societe', 'client', 'voir');
+}
+
+/**
+ * Value of a CSV cell: a text a spreadsheet would read as a formula (first
+ * character = + - @, tab or carriage return) is prefixed with a quote.
+ *
+ * @param mixed $v Value
+ * @return string
+ */
+function emtvabe_csv_cell($v)
+{
+	$v = (string) $v;
+	if ($v === '') {
+		return $v;
+	}
+	if ($v[0] === "\t" || $v[0] === "\r" || $v[0] === "\n") {
+		return "'" . $v;
+	}
+	return (strpos('=+-@', $v[0]) !== false && !is_numeric($v)) ? "'" . $v : $v;
 }

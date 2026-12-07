@@ -420,3 +420,6 @@ EmtvabeReasonExempt = Exonéré de TVA
 EmtvabeDocOperationPurchase = Classement de toute la facture
 EmtvabeDocOperationHelpPurchase = s'applique à toutes les lignes sans classement forcé, quel que soit leur taux (une facture en autoliquidation garde souvent ses lignes à 21 %% dans Dolibarr).
 EmtvabeDocOperationInherited = Avoir : reprend le classement par défaut de la facture %s (%s).
+EmtvabeThirdPartiesHidden = Les noms et numéros de TVA des tiers sont masqués : vous n'avez pas le droit de voir tous les tiers. Les montants et les grilles portent sur toute la société.
+EmtvabeNeedAllThirdParties = Cette page liste tous les tiers : elle demande le droit de voir tous les tiers (pas seulement ceux dont vous êtes commercial).
+EmtvabeNeedThirdPartyWrite = Lecture seule : modifier le profil TVA d'un fournisseur demande le droit de créer/modifier les tiers.

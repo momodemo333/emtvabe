@@ -107,6 +107,9 @@ récapitulatif, CSV détaillé) au lieu de ressaisir chaque facture.
    et installez-le dans **Accueil > Configuration > Modules > Déployer/installer
    un module externe**, ou décompressez-le dans `htdocs/custom/`.
    Avec Git : `git clone https://github.com/momodemo333/emtvabe.git htdocs/custom/emtvabe`.
+   En production, préférez le zip : un clone place aussi `.git/` et `tests/`
+   sous la racine web (`tests/` est fermé par un `.htaccess` sous Apache ;
+   fermez `.git/` dans la configuration du serveur web).
 2. Activez **TVA belge (emtvabe)** dans **Accueil > Configuration > Modules**
    (modules financiers).
 3. Vérifiez **Accueil > Configuration > Société** : pays Belgique et numéro de

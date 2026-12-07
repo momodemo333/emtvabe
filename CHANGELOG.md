@@ -1,5 +1,49 @@
 # Changelog
 
+## 1.2.0 — 2026-12-07
+
+Security hardening. No change to the computation of the returns.
+
+### Security
+- **The module checks the anti-CSRF token itself** on every action that writes
+  (adjustments, application of changes, options, closing and reopening a
+  period, XML downloads, which archive the file, classification of an
+  invoice, supplier profiles, every setup form, repair). Protection no longer
+  depends on the level of `MAIN_SECURITY_CSRF_WITH_TOKEN` chosen on the
+  instance. "Apply the changes" and "Repair" are now POST forms instead of
+  links.
+- **Messages are escaped before being displayed**: errors of the XSD
+  validation, VAT codes typed in the VATEX tab, errors of the repair tool and
+  raw error messages of the service.
+- **Archived XML files leave the documents directory of the module.** They
+  were written under `documents/emtvabe/`, which Dolibarr serves to any holder
+  of the "read" right, while producing them needs "prepare". They are now in
+  `documents/emtvabe_private/`, which nothing serves over HTTP.
+- **Third parties**: external users (portal accounts) are refused on every
+  page of the module. A user who may not see all third parties (sales
+  representative limited to his own) still sees the grids and amounts of the
+  return, but names and VAT numbers of third parties are hidden in the detail,
+  the alerts and the CSV/PDF exports, and the customer listing, the
+  intra-community statement and the supplier page are closed to him.
+  Changing the VAT profile of suppliers now also needs the right to
+  create/modify third parties.
+- CSV export: a cell starting with a tab, a carriage return or a line feed is
+  neutralised like the ones starting with `=`, `+`, `-`, `@`.
+- Class and library files stop with a 403 when requested directly; `tests/`
+  (present only in a Git clone, not in the zip) carries a `.htaccess` that
+  closes it on Apache.
+
+### Behaviour changes to know before upgrading
+- A user holding only "prepare" can no longer save supplier profiles without
+  the right to create/modify third parties.
+- A user without "see all third parties" loses the customer listing, the
+  intra-community statement, the supplier page and the names in the detail.
+
+### Upgrade notes
+Replace the files: the 1.2.0 migration runs by itself on the next page load and
+moves the archived XML files of every company to `documents/emtvabe_private/`
+(same sub-folders; a file is never overwritten).
+
 ## 1.1.1 — 2026-11-30
 
 The update check now sends anonymous statistics (version of the module, of

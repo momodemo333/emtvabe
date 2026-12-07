@@ -36,6 +36,11 @@ $langs->loadLangs(array('main', 'bills', 'companies', 'emtvabe@emtvabe'));
 if (!$user->hasRight('emtvabe', 'read')) {
 	accessforbidden();
 }
+emtvabe_refuse_external($user);
+// The listing is a list of customers: only for a user who may see all third parties.
+if (!emtvabe_sees_all_thirdparties($user)) {
+	accessforbidden($langs->trans('EmtvabeNeedAllThirdParties'));
+}
 $settings = EmtvabeDeclarationService::settings();
 $today = dol_print_date(dol_now(), '%Y-%m-%d');
 $period = EmtvabePeriod::fromKey(GETPOST('period', 'alphanohtml'));
@@ -53,6 +58,8 @@ $d = EmtvabeDeclarationService::declarant();
 
 $canXml = empty($ico['errors']) && empty($problems) && !empty($ico['lines']) && empty($ico['pending']);
 if ($action === 'savexml' && $user->hasRight('emtvabe', 'prepare')) {
+	// The download archives the file: token of the session required.
+	emtvabe_require_token(false);
 	if ($canXml) {
 		$xml = EmtvabeIntervatXml::intraListing($d, $period, $ico['lines'], 'ICO' . str_replace('-', '', $period->key()));
 		$errors = EmtvabeXsdValidator::validate($xml, 'ICO');
@@ -64,7 +71,7 @@ if ($action === 'savexml' && $user->hasRight('emtvabe', 'prepare')) {
 			print $xml;
 			exit;
 		}
-		setEventMessages($langs->trans('EmtvabeXmlRefused'), $errors, 'errors');
+		setEventMessages($langs->trans('EmtvabeXmlRefused'), emtvabe_escape_messages($errors), 'errors');
 	} else {
 		setEventMessages($langs->trans('EmtvabeXmlRefused'), null, 'errors');
 	}

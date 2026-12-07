@@ -7,6 +7,12 @@
  * (at your option) any later version.
  */
 
+// Not a page: nothing to run when the file is requested directly.
+if (!defined('DOL_VERSION') && PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit;
+}
+
 /**
  * \file    class/emtvabedeclarationservice.class.php
  * \ingroup emtvabe
@@ -909,13 +915,27 @@ class EmtvabeDeclarationService
 	// ------------------------------------------------------------------
 
 	/**
-	 * @return string Directory of the generated files of the entity
+	 * Directory of the archived XML files of the entity.
+	 *
+	 * Deliberately outside the documents directory of the module
+	 * (DOL_DATA_ROOT/emtvabe): what is under that directory is served by
+	 * document.php to any holder of the "read" right, while producing a file
+	 * needs "prepare". Nothing serves this directory over HTTP.
+	 *
+	 * @return string
 	 */
 	public function outputDir()
 	{
-		global $conf;
-		$dir = !empty($conf->emtvabe->multidir_output[$this->entity]) ? $conf->emtvabe->multidir_output[$this->entity] : DOL_DATA_ROOT . ($this->entity > 1 ? '/' . $this->entity : '') . '/emtvabe';
-		return $dir;
+		return self::privateDir($this->entity);
+	}
+
+	/**
+	 * @param int $entity Entity
+	 * @return string Private archive directory of an entity
+	 */
+	public static function privateDir($entity)
+	{
+		return DOL_DATA_ROOT . ((int) $entity > 1 ? '/' . (int) $entity : '') . '/emtvabe_private';
 	}
 
 	/**

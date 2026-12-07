@@ -403,3 +403,6 @@ EmtvabeReasonExempt = Vrijgesteld van btw
 EmtvabeDocOperationPurchase = Indeling van de hele factuur
 EmtvabeDocOperationHelpPurchase = geldt voor alle regels zonder geforceerde indeling, ongeacht hun tarief (een factuur met verlegging behoudt in Dolibarr vaak haar regels aan 21 %%).
 EmtvabeDocOperationInherited = Creditnota: neemt de standaardindeling over van factuur %s (%s).
+EmtvabeThirdPartiesHidden = Namen en btw-nummers van derden zijn verborgen: u mag niet alle derden zien. Bedragen en roosters gelden voor het hele bedrijf.
+EmtvabeNeedAllThirdParties = Deze pagina toont alle derden: ze vereist het recht om alle derden te zien (niet alleen die waarvan u vertegenwoordiger bent).
+EmtvabeNeedThirdPartyWrite = Alleen lezen: het btw-profiel van een leverancier wijzigen vereist het recht om derden aan te maken/te wijzigen.

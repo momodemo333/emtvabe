@@ -7,6 +7,12 @@
  * (at your option) any later version.
  */
 
+// Not a page: nothing to run when the file is requested directly.
+if (!defined('DOL_VERSION') && PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit;
+}
+
 /**
  * \file    class/emtvabemigrations.class.php
  * \ingroup emtvabe
@@ -26,7 +32,7 @@ dol_include_once('/emtvabe/class/emtvabevatexsource.class.php');
 class EmtvabeMigrations
 {
 	/** Keep in sync with modEmtvabe::$version */
-	const MODULE_VERSION = '1.1.1';
+	const MODULE_VERSION = '1.2.0';
 
 	/** Tables of the module, in creation order */
 	const TABLES = array('emtvabe_declaration', 'emtvabe_declaration_grid', 'emtvabe_declaration_line', 'emtvabe_adjustment', 'emtvabe_profile', 'emtvabe_event');
@@ -72,7 +78,67 @@ class EmtvabeMigrations
 		$helper->addCallbackMigration('1.1.0', function ($db) {
 			return self::check(self::initVatexMap($db), 'VATEX correspondence');
 		});
+		// 1.2.0: archived XML files leave the documents directory of the module
+		// (served by document.php to the "read" right) for a private directory.
+		$helper->addCallbackMigration('1.2.0', function ($db) {
+			return self::check(self::moveArchives(), 'XML archives 1.2.0');
+		});
 		return $helper;
+	}
+
+	/**
+	 * Move the archived XML files of every entity from DOL_DATA_ROOT[/n]/emtvabe
+	 * to DOL_DATA_ROOT[/n]/emtvabe_private. Idempotent; a file already present
+	 * at destination with another content is kept under a suffixed name.
+	 *
+	 * @param string $dataRoot Data root (tests); DOL_DATA_ROOT by default
+	 * @return bool
+	 */
+	public static function moveArchives($dataRoot = '')
+	{
+		$dataRoot = rtrim($dataRoot !== '' ? $dataRoot : DOL_DATA_ROOT, '/');
+		$ok = true;
+		$roots = array($dataRoot);
+		foreach ((array) glob($dataRoot . '/[0-9]*', GLOB_ONLYDIR) as $d) {
+			if (preg_match('/^\d+$/', basename($d))) {
+				$roots[] = $d;
+			}
+		}
+		foreach ($roots as $root) {
+			foreach (array('declarations', 'intracom', 'clientlisting') as $sub) {
+				$from = $root . '/emtvabe/' . $sub;
+				if (!is_dir($from)) {
+					continue;
+				}
+				$to = $root . '/emtvabe_private/' . $sub;
+				if (!is_dir($to) && !@mkdir($to, 0770, true) && !is_dir($to)) {
+					$ok = false;
+					continue;
+				}
+				foreach ((array) scandir($from) as $name) {
+					$src = $from . '/' . $name;
+					if ($name === '.' || $name === '..' || !is_file($src)) {
+						continue;
+					}
+					$dst = $to . '/' . $name;
+					if (is_file($dst)) {
+						if (hash_file('sha256', $dst) === hash_file('sha256', $src)) {
+							$ok = @unlink($src) && $ok;
+							continue;
+						}
+						$i = 1;
+						while (is_file($dst . '.moved-' . $i)) {
+							$i++;
+						}
+						$dst .= '.moved-' . $i;
+					}
+					$ok = @rename($src, $dst) && $ok;
+				}
+				// Removed only when empty.
+				@rmdir($from);
+			}
+		}
+		return $ok;
 	}
 
 	/**

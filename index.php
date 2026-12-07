@@ -36,6 +36,7 @@ $langs->loadLangs(array('main', 'bills', 'emtvabe@emtvabe'));
 if (!$user->hasRight('emtvabe', 'read')) {
 	accessforbidden();
 }
+emtvabe_refuse_external($user);
 
 $settings = EmtvabeDeclarationService::settings();
 $year = GETPOSTINT('year') ?: (int) dol_print_date(dol_now(), '%Y');

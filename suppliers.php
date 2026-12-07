@@ -38,6 +38,13 @@ $langs->loadLangs(array('main', 'bills', 'companies', 'emtvabe@emtvabe'));
 if (!$user->hasRight('emtvabe', 'prepare')) {
 	accessforbidden();
 }
+emtvabe_refuse_external($user);
+// This page lists every supplier and writes their VAT profile.
+if (!emtvabe_sees_all_thirdparties($user)) {
+	accessforbidden($langs->trans('EmtvabeNeedAllThirdParties'));
+}
+// Changing the profile of a third party needs the right to modify third parties.
+$canEditSuppliers = (bool) $user->hasRight('societe', 'creer');
 $year = GETPOSTINT('year') ?: (int) dol_print_date(dol_now(), '%Y');
 $onlyMissing = GETPOSTISSET('year') ? GETPOSTINT('missing') : 1;
 $action = GETPOST('action', 'aZ09');
@@ -45,6 +52,10 @@ $svc = new EmtvabeDeclarationService($db);
 $profiles = $svc->profiles();
 
 if ($action === 'save') {
+	emtvabe_require_token(true);
+	if (!$canEditSuppliers) {
+		accessforbidden();
+	}
 	$n = 0;
 	foreach ((array) GETPOST('soc', 'array') as $socid) {
 		$socid = (int) $socid;
@@ -97,7 +108,10 @@ if ($n === 0) {
 	print '<tr><td colspan="6"><span class="opacitymedium">' . $langs->trans('NoRecordFound') . '</span></td></tr>';
 }
 print '</table>';
-if ($n > 0) {
+if ($n > 0 && !$canEditSuppliers) {
+	print '<div class="opacitymedium center">' . $langs->trans('EmtvabeNeedThirdPartyWrite') . '</div>';
+}
+if ($n > 0 && $canEditSuppliers) {
 	print '<div class="center"><input type="submit" class="button" value="' . $langs->trans('Save') . '"></div>';
 }
 print '</form>';

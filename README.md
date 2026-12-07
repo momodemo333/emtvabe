@@ -102,6 +102,9 @@ detail) instead of retyping every invoice.
    and install it in **Home > Setup > Modules > Deploy/install external
    module**, or unzip it into `htdocs/custom/`.
    With Git: `git clone https://github.com/momodemo333/emtvabe.git htdocs/custom/emtvabe`.
+   Prefer the zip in production: a clone also puts `.git/` and `tests/` under
+   the web root (`tests/` is closed by a `.htaccess` on Apache; close `.git/`
+   in your web server configuration).
 2. Enable **Belgian VAT (emtvabe)** in **Home > Setup > Modules** (Financial
    modules).
 3. Check **Home > Setup > Company**: country Belgium and a valid VAT number.

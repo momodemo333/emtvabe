@@ -12,6 +12,12 @@
  * GNU General Public License for more details.
  */
 
+// Not a page: nothing to run when the file is requested directly.
+if (!defined('DOL_VERSION') && PHP_SAPI !== 'cli') {
+	http_response_code(403);
+	exit;
+}
+
 /**
  * \defgroup emtvabe Module emtvabe
  * \brief    Belgian VAT: periodic return (Intervat XML), intra-community
@@ -45,7 +51,7 @@ class modEmtvabe extends DolibarrModules
 		$this->editor_name = 'E-dem SRL';
 		$this->editor_url = 'https://www.e-dem.com';
 
-		$this->version = '1.1.1';
+		$this->version = '1.2.0';
 		$this->const_name = 'MAIN_MODULE_' . strtoupper($this->name);
 		$this->picto = 'fa-landmark';
 		$this->url_last_version = $this->edemVersionCheckUrl('https://www.e-dem.com/dolibarr/emtvabe/last_version.php');

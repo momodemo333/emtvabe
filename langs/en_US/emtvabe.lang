@@ -403,3 +403,6 @@ EmtvabeReasonExempt = Exempt from VAT
 EmtvabeDocOperationPurchase = Classification of the whole invoice
 EmtvabeDocOperationHelpPurchase = applies to every line without forced classification, whatever its rate (a reverse-charged invoice often keeps its lines at 21 %% in Dolibarr).
 EmtvabeDocOperationInherited = Credit note: takes the default classification of invoice %s (%s).
+EmtvabeThirdPartiesHidden = Names and VAT numbers of third parties are hidden: you may not see all third parties. Amounts and grids cover the whole company.
+EmtvabeNeedAllThirdParties = This page lists every third party: it needs the right to see all third parties (not only those you are sales representative of).
+EmtvabeNeedThirdPartyWrite = Read only: changing the VAT profile of a supplier needs the right to create/modify third parties.

@@ -79,6 +79,7 @@ while ($resql && ($o = $db->fetch_object($resql))) {
 $canEdit = $user->hasRight('emtvabe', 'prepare');
 
 if ($action === 'save' && $canEdit) {
+	emtvabe_require_token(true);
 	$docTable = $element === 'facture' ? 'facture_extrafields' : 'facture_fourn_extrafields';
 	$lineTable = $element === 'facture' ? 'facturedet_extrafields' : 'facture_fourn_det_extrafields';
 	$codes = $direction === 'sale' ? EmtvabeClassifier::saleCodes() : EmtvabeClassifier::purchaseCodes();
